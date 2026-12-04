@@ -422,14 +422,14 @@ class _Agenda extends StatelessWidget {
         NavyCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Column(children: [
-            for (final (i, (when, what)) in items.indexed) ...[
+            for (final (i, (at, what)) in items.indexed) ...[
               if (i > 0) const Divider(height: 1, color: Color(0x1FFFFFFF)),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 11),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Container(width: 8, height: 8, margin: const EdgeInsets.only(top: 6, right: 12), decoration: BoxDecoration(color: accent, shape: BoxShape.circle)),
-                  if (when.isNotEmpty) ...[
-                    SizedBox(width: 120, child: Text(when, style: TextStyle(color: accent, fontWeight: FontWeight.w700, fontSize: 13, height: 1.4))),
+                  if (at.isNotEmpty) ...[
+                    SizedBox(width: 120, child: Text(at, style: TextStyle(color: accent, fontWeight: FontWeight.w700, fontSize: 13, height: 1.4))),
                     const SizedBox(width: 8),
                   ],
                   Expanded(child: Text(what, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4))),
