@@ -717,7 +717,9 @@ async function detectDuration(v) {
 
 // ─── Listes de choix ───
 const CATS = [['special', 'Culte spécial'], ['tempsForts', 'Temps forts'], ['spots', 'Spots'], ['dimanche', 'Culte du dimanche'], ['enseignement', 'Enseignement'], ['priere', 'Prière'], ['autre', 'Autre']];
-const SECTIONS = [['conacce', 'CCA (Conacce Chaplains Afrique)'], ['ciu', 'CIU (Conacce International University)'], ['cultes', 'Cultes (onglet Vidéos)']];
+const SECTIONS = [['ccc', 'CCC (onglet CCC)'], ['ciu', 'CIU (onglet CIU)'], ['kanodi', 'Kanodi (onglet Kanodi)'], ['conacce', 'CCA (Conacce Chaplains Afrique, depuis l’accueil)'], ['cultes', 'Cultes (depuis l’accueil)']];
+const ORG_SECTIONS = ['ccc', 'ciu', 'kanodi', 'conacce'];
+const VIDEO_SECTIONS = ['cultes', ...ORG_SECTIONS];
 const COUNTRIES = [["AF", "Afghanistan"], ["ZA", "Afrique du Sud"], ["AL", "Albanie"], ["DZ", "Algérie"], ["DE", "Allemagne"], ["AD", "Andorre"], ["AO", "Angola"], ["AI", "Anguilla"], ["AG", "Antigua-et-Barbuda"], ["SA", "Arabie saoudite"], ["AR", "Argentine"], ["AM", "Arménie"], ["AW", "Aruba"], ["AU", "Australie"], ["AT", "Autriche"], ["AZ", "Azerbaïdjan"], ["BS", "Bahamas"], ["BH", "Bahreïn"], ["BD", "Bangladesh"], ["BB", "Barbade"], ["BE", "Belgique"], ["BZ", "Belize"], ["BJ", "Bénin"], ["BM", "Bermudes"], ["BT", "Bhoutan"], ["BY", "Biélorussie"], ["BO", "Bolivie"], ["BA", "Bosnie-Herzégovine"], ["BW", "Botswana"], ["BR", "Brésil"], ["BN", "Brunei"], ["BG", "Bulgarie"], ["BF", "Burkina Faso"], ["BI", "Burundi"], ["KH", "Cambodge"], ["CM", "Cameroun"], ["CA", "Canada"], ["CV", "Cap-Vert"], ["CL", "Chili"], ["CN", "Chine"], ["CY", "Chypre"], ["CO", "Colombie"], ["KM", "Comores"], ["CG", "Congo-Brazzaville"], ["CD", "Congo-Kinshasa"], ["KP", "Corée du Nord"], ["KR", "Corée du Sud"], ["CR", "Costa Rica"], ["CI", "Côte d’Ivoire"], ["HR", "Croatie"], ["CU", "Cuba"], ["CW", "Curaçao"], ["DK", "Danemark"], ["DJ", "Djibouti"], ["DM", "Dominique"], ["EG", "Égypte"], ["AE", "Émirats arabes unis"], ["EC", "Équateur"], ["ER", "Érythrée"], ["ES", "Espagne"], ["EE", "Estonie"], ["SZ", "Eswatini"], ["VA", "État de la Cité du Vatican"], ["US", "États-Unis"], ["ET", "Éthiopie"], ["FJ", "Fidji"], ["FI", "Finlande"], ["FR", "France"], ["GA", "Gabon"], ["GM", "Gambie"], ["GE", "Géorgie"], ["GS", "Géorgie du Sud-et-les Îles Sandwich du Sud"], ["GH", "Ghana"], ["GI", "Gibraltar"], ["GR", "Grèce"], ["GD", "Grenade"], ["GL", "Groenland"], ["GP", "Guadeloupe"], ["GU", "Guam"], ["GT", "Guatemala"], ["GG", "Guernesey"], ["GN", "Guinée"], ["GQ", "Guinée équatoriale"], ["GW", "Guinée-Bissau"], ["GY", "Guyana"], ["GF", "Guyane française"], ["HT", "Haïti"], ["HN", "Honduras"], ["HU", "Hongrie"], ["CX", "Île Christmas"], ["IM", "Île de Man"], ["NF", "Île Norfolk"], ["AX", "Îles Åland"], ["KY", "Îles Caïmans"], ["CC", "Îles Cocos"], ["CK", "Îles Cook"], ["FO", "Îles Féroé"], ["FK", "Îles Malouines"], ["MP", "Îles Mariannes du Nord"], ["MH", "Îles Marshall"], ["PN", "Îles Pitcairn"], ["SB", "Îles Salomon"], ["TC", "Îles Turques-et-Caïques"], ["VG", "Îles Vierges britanniques"], ["VI", "Îles Vierges des États-Unis"], ["IN", "Inde"], ["ID", "Indonésie"], ["IQ", "Irak"], ["IR", "Iran"], ["IE", "Irlande"], ["IS", "Islande"], ["IL", "Israël"], ["IT", "Italie"], ["JM", "Jamaïque"], ["JP", "Japon"], ["JE", "Jersey"], ["JO", "Jordanie"], ["KZ", "Kazakhstan"], ["KE", "Kenya"], ["KG", "Kirghizstan"], ["KI", "Kiribati"], ["XK", "Kosovo"], ["KW", "Koweït"], ["RE", "La Réunion"], ["LA", "Laos"], ["LS", "Lesotho"], ["LV", "Lettonie"], ["LB", "Liban"], ["LR", "Liberia"], ["LY", "Libye"], ["LI", "Liechtenstein"], ["LT", "Lituanie"], ["LU", "Luxembourg"], ["MK", "Macédoine du Nord"], ["MG", "Madagascar"], ["MY", "Malaisie"], ["MW", "Malawi"], ["MV", "Maldives"], ["ML", "Mali"], ["MT", "Malte"], ["MA", "Maroc"], ["MQ", "Martinique"], ["MU", "Maurice"], ["MR", "Mauritanie"], ["YT", "Mayotte"], ["MX", "Mexique"], ["FM", "Micronésie"], ["MD", "Moldavie"], ["MC", "Monaco"], ["MN", "Mongolie"], ["ME", "Monténégro"], ["MS", "Montserrat"], ["MZ", "Mozambique"], ["MM", "Myanmar (Birmanie)"], ["NA", "Namibie"], ["NR", "Nauru"], ["NP", "Népal"], ["NI", "Nicaragua"], ["NE", "Niger"], ["NG", "Nigeria"], ["NU", "Niue"], ["NO", "Norvège"], ["NC", "Nouvelle-Calédonie"], ["NZ", "Nouvelle-Zélande"], ["OM", "Oman"], ["UG", "Ouganda"], ["UZ", "Ouzbékistan"], ["PK", "Pakistan"], ["PW", "Palaos"], ["PA", "Panama"], ["PG", "Papouasie-Nouvelle-Guinée"], ["PY", "Paraguay"], ["NL", "Pays-Bas"], ["BQ", "Pays-Bas caribéens"], ["PE", "Pérou"], ["PH", "Philippines"], ["PL", "Pologne"], ["PF", "Polynésie française"], ["PR", "Porto Rico"], ["PT", "Portugal"], ["QA", "Qatar"], ["HK", "R.A.S. chinoise de Hong Kong"], ["MO", "R.A.S. chinoise de Macao"], ["CF", "République centrafricaine"], ["DO", "République dominicaine"], ["RO", "Roumanie"], ["GB", "Royaume-Uni"], ["RU", "Russie"], ["RW", "Rwanda"], ["EH", "Sahara occidental"], ["BL", "Saint-Barthélemy"], ["KN", "Saint-Christophe-et-Niévès"], ["SM", "Saint-Marin"], ["MF", "Saint-Martin"], ["SX", "Saint-Martin (partie néerlandaise)"], ["PM", "Saint-Pierre-et-Miquelon"], ["VC", "Saint-Vincent-et-les Grenadines"], ["SH", "Sainte-Hélène"], ["LC", "Sainte-Lucie"], ["SV", "Salvador"], ["WS", "Samoa"], ["AS", "Samoa américaines"], ["ST", "Sao Tomé-et-Principe"], ["SN", "Sénégal"], ["RS", "Serbie"], ["SC", "Seychelles"], ["SL", "Sierra Leone"], ["SG", "Singapour"], ["SK", "Slovaquie"], ["SI", "Slovénie"], ["SO", "Somalie"], ["SD", "Soudan"], ["SS", "Soudan du Sud"], ["LK", "Sri Lanka"], ["SE", "Suède"], ["CH", "Suisse"], ["SR", "Suriname"], ["SJ", "Svalbard et Jan Mayen"], ["SY", "Syrie"], ["TJ", "Tadjikistan"], ["TW", "Taïwan"], ["TZ", "Tanzanie"], ["TD", "Tchad"], ["CZ", "Tchéquie"], ["PS", "Territoires palestiniens"], ["TH", "Thaïlande"], ["TL", "Timor oriental"], ["TG", "Togo"], ["TK", "Tokelau"], ["TO", "Tonga"], ["TT", "Trinité-et-Tobago"], ["TN", "Tunisie"], ["TM", "Turkménistan"], ["TR", "Turquie"], ["TV", "Tuvalu"], ["UA", "Ukraine"], ["UY", "Uruguay"], ["VU", "Vanuatu"], ["VE", "Venezuela"], ["VN", "Viêt Nam"], ["WF", "Wallis-et-Futuna"], ["YE", "Yémen"], ["ZM", "Zambie"], ["ZW", "Zimbabwe"]];
 const COUNTRY_OPTS = [['', 'International (sans pays)'], ...COUNTRIES.map(([c, n]) => [c, flagOf(c) + ' ' + n])];
 function flagOf(c) { return c && c.length === 2 ? String.fromCodePoint(...[...c.toUpperCase()].map(x => 0x1F1E6 + x.charCodeAt(0) - 65)) : ''; }
@@ -727,7 +729,7 @@ const countryLabel = c => c ? flagOf(c) + ' ' + ((COUNTRIES.find(x => x[0] === c
 const VCATS = [['autre', 'Vidéo'], ['spots', 'Spot']];
 const isCulte = v => (v.section || 'cultes') === 'cultes';
 const WORSHIP = [['louange', 'Louange'], ['adoration', 'Adoration']];
-const ALBUMS = [['conacce', 'CCA (Conacce Chaplains Afrique)'], ['ciu', 'CIU']];
+const ALBUMS = [['ccc', 'CCC'], ['ciu', 'CIU'], ['kanodi', 'Kanodi'], ['conacce', 'CCA (Conacce Chaplains Afrique)']];
 // Vignette automatique des vidéos YouTube
 function ytId(u) {
   try {
@@ -741,7 +743,7 @@ const ytThumb = u => { const id = ytId(u); return id ? 'https://img.youtube.com/
 const isFb = u => /(facebook\.com|fb\.watch)/i.test(String(u || ''));
 // Drapeau émoji à partir du code pays (BJ › )
 const flag = c => (c && /^[A-Z]{2}$/.test(c)) ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
-const TARGETS = [['none', 'Rien (simple affiche)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['sermon', 'Un culte'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
+const TARGETS = [['none', 'Rien (simple affiche)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['ccc', 'La page CCC'], ['ciu', 'La page CIU'], ['kanodi', 'La page Kanodi'], ['sermon', 'Une vidéo'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
 const TARGET_REF = { sermon: 'sermons', work: 'works' };
 const PLATFORMS = { android: 'Android', ios: 'iPhone', web: 'Site web', desktop: 'Ordinateur', tv: 'TV', autre: 'Autre' };
 
@@ -759,15 +761,15 @@ async function loadRefs() {
 // ─── Description de chaque rubrique ───
 const ENT = {
   sermons: {
-    table: 'sermons', title: 'Vidéos', one: 'une vidéo', icon: '', where: q => q.in('section', ['cultes', 'conacce', 'ciu']),
-    intro: 'Vidéos CCA et CIU (rangées par pays dans leurs onglets) et cultes (onglet « Vidéos » de l’appli). Le plus simple : collez le lien YouTube ou Facebook de la vidéo, elle se lit directement dans l’appli. Vous pouvez aussi envoyer un fichier ou un lien .m3u8 Cloudflare.',
+    table: 'sermons', title: 'Vidéos', one: 'une vidéo', icon: '', where: q => q.in('section', VIDEO_SECTIONS),
+    intro: 'Vidéos des pages CCC, CIU, Kanodi et CCA (rangées par pays) et cultes (ouverts depuis l’accueil de l’appli). Le plus simple : collez le lien YouTube ou Facebook de la vidéo, elle se lit directement dans l’appli. Vous pouvez aussi envoyer un fichier ou un lien .m3u8 Cloudflare.',
     select: '*', order: ['created_at', false], empty: 'Aucun culte pour le moment. Cliquez sur « + Ajouter ».',
     name: r => r.title, img: r => r.thumbnail_url || ytThumb(r.video_url),
     sub: r => [label(SECTIONS, r.section || 'cultes'), !isCulte(r) && countryLabel(r.country), isCulte(r) ? label(CATS, r.category) : label(VCATS, r.category === 'spots' ? 'spots' : 'autre'), isCulte(r) && r.speaker, isCulte(r) && r.preached_on && new Date(r.preached_on + 'T12:00').toLocaleDateString('fr-FR'), fmtDur(r.duration), r.view_count ? r.view_count + ' vues' : ''].filter(Boolean).join(' · '),
     badges: r => [ytId(r.video_url) ? ['YouTube'] : isFb(r.video_url) ? ['Facebook'] : r.video_url && ['Vidéo'], r.audio_url && ['Audio'], r.is_featured && ['Grand écran', 'green'], !r.is_published && ['Brouillon', 'red']].filter(Boolean),
     fields: [
-      { k: 'section', label: 'Page de l’appli', type: 'select', opts: SECTIONS, def: 'conacce', req: true, help: '« Vidéos Conacce », « Vidéos CIU » ou « Cultes » (onglet Vidéos de l’appli).' },
-      { k: 'country', label: 'Pays', type: 'select', opts: COUNTRY_OPTS, def: '', show: v => !isCulte(v), help: 'Dans l’appli, la vidéo apparaît sous ce pays (avec son drapeau) dans CCA ou CIU.' },
+      { k: 'section', label: 'Page de l’appli', type: 'select', opts: SECTIONS, def: 'ccc', req: true, help: 'La page de l’appli où la vidéo apparaît : CCC, CIU, Kanodi, CCA ou Cultes.' },
+      { k: 'country', label: 'Pays', type: 'select', opts: COUNTRY_OPTS, def: '', show: v => !isCulte(v), help: 'Dans l’appli, la vidéo apparaît sous ce pays (avec son drapeau) dans sa page.' },
       { k: 'title', label: 'Titre de la vidéo', type: 'text', req: true },
       { k: 'category', label: 'Catégorie', type: 'select', opts: CATS, def: 'special', req: true, show: isCulte, help: 'Dans l’appli, les filtres sont : Culte spécial, Temps forts, Spots.' },
       { k: 'category', label: 'Type', type: 'select', opts: VCATS, def: 'autre', show: v => !isCulte(v), help: '« Spot » : la vidéo apparaît aussi dans le filtre « Spots ».' },
@@ -778,7 +780,7 @@ const ENT = {
       { k: 'thumbnail_url', label: 'Miniature', type: 'image', help: 'Image paysage (1280 × 720 conseillé).' },
       { k: 'duration', label: 'Durée (en secondes)', type: 'number', help: 'Remplie automatiquement quand vous envoyez un fichier.' },
       { k: 'description', label: 'Description', type: 'textarea', rows: 6 },
-      { k: 'is_featured', label: 'Afficher sur le grand écran de l’accueil', type: 'checkbox', help: '7 vidéos au maximum, toutes rubriques confondues (Conacce, CIU, cultes). Voir le menu « Grand écran de l’accueil ».' },
+      { k: 'is_featured', label: 'Afficher sur le grand écran de l’accueil', type: 'checkbox', help: '7 vidéos au maximum, toutes pages confondues. Voir le menu « Grand écran de l’accueil ».' },
       { k: 'is_downloadable', label: 'Autoriser l’écoute hors connexion', type: 'checkbox', def: true },
       { k: 'is_published', label: 'Publié (visible dans l’appli)', type: 'checkbox', def: true },
     ],
@@ -890,14 +892,14 @@ const ENT = {
   },
   gallery: {
     table: 'gallery_photos', title: 'Galerie photo', one: 'une photo', icon: '',
-    intro: 'Les photos de la CCA et de la CIU, rangées par pays dans l’appli (onglets CCA et CIU, partie « Galerie »). Vous pouvez en envoyer plusieurs d’un coup.',
+    intro: 'Les photos des pages CCC, CIU, Kanodi et CCA, rangées par pays dans l’appli (partie « Galerie » de chaque page). Vous pouvez en envoyer plusieurs d’un coup.',
     select: '*', order: ['created_at', false], empty: 'Aucune photo pour le moment. Choisissez l’album puis « Envoyer des photos ».',
     name: r => r.caption || 'Photo sans légende', img: r => r.image_url,
     sub: r => [label(ALBUMS, r.album), countryLabel(r.country), r.taken_on && new Date(r.taken_on + 'T12:00').toLocaleDateString('fr-FR')].filter(Boolean).join(' · '),
     badges: r => [!r.is_published && ['Masquée', 'red']].filter(Boolean),
     bulk: true,
     fields: [
-      { k: 'album', label: 'Album', type: 'select', opts: ALBUMS, def: 'conacce', req: true },
+      { k: 'album', label: 'Page de l’appli', type: 'select', opts: ALBUMS, def: 'ccc', req: true },
       { k: 'country', label: 'Pays', type: 'select', opts: COUNTRY_OPTS, def: '', help: 'La photo apparaît sous ce pays (avec son drapeau) dans CCA ou CIU.' },
       { k: 'image_url', label: 'Photo', type: 'image', req: true },
       { k: 'caption', label: 'Légende (facultatif)', type: 'text' },
@@ -925,6 +927,37 @@ const ENT = {
       { k: 'starts_at', label: 'Afficher à partir du (facultatif)', type: 'datetime' },
       { k: 'ends_at', label: 'Retirer automatiquement le (facultatif)', type: 'datetime' },
     ],
+  },
+  orgs: {
+    table: 'org_pages', title: 'Pages CCC · CIU · Kanodi', one: 'une page', icon: '',
+    intro: 'Les onglets CCC, CIU et Kanodi de l’appli. Pour chacun : grande bannière, logo (il sert aussi d’icône dans le menu de l’appli), présentation, agenda et contacts. Les vidéos et les photos de chaque page s’ajoutent dans « Vidéos » et « Galerie photo » en choisissant la page.',
+    select: '*', order: ['slug', true], empty: 'Aucune page : appliquez d’abord la mise à jour v24 de la base.',
+    name: r => r.full_name ? r.name + ' — ' + r.full_name : r.name, img: r => r.banner_url || r.logo_url,
+    sub: r => [r.tagline, r.agenda && (r.agenda.split('\n').filter(l => l.trim()).length + ' rendez-vous'), [r.phone, r.whatsapp, r.email, r.address].filter(Boolean).length ? 'contacts renseignés' : 'contacts à compléter'].filter(Boolean).join(' · '),
+    badges: r => [r.is_published ? ['Visible', 'green'] : ['Masquée', 'red'], !r.about && ['Présentation à écrire']].filter(Boolean),
+    fields: [
+      { k: 'slug', label: 'Onglet de l’appli', type: 'select', opts: [['ccc', 'CCC'], ['ciu', 'CIU'], ['kanodi', 'Kanodi']], def: 'ccc', req: true },
+      { k: 'name', label: 'Nom court (menu de l’appli)', type: 'text', req: true, help: 'Ex. : CCC. Gardez-le court : il s’affiche sous l’icône du menu.' },
+      { k: 'full_name', label: 'Nom complet', type: 'text', help: 'Ex. : Conacce International University.' },
+      { k: 'tagline', label: 'Phrase d’accroche', type: 'text', help: 'Une ligne sous le nom, sur la bannière.' },
+      { k: 'banner_url', label: 'Grande bannière (format paysage)', type: 'image', help: '1600 × 900 conseillé. Elle zoome doucement en haut de la page.' },
+      { k: 'logo_url', label: 'Logo', type: 'image', help: 'Image carrée, fond blanc ou transparent. Il apparaît en rond sur la bannière, dans le menu et sur l’accueil.' },
+      { k: 'about', label: 'Présentation', type: 'textarea', rows: 8, help: 'Plusieurs paragraphes possibles. Dans l’appli, on voit le début puis « Lire la suite ».' },
+      { k: 'agenda', label: 'Agenda (un rendez-vous par ligne)', type: 'textarea', rows: 5, help: 'Écrivez le moment, un tiret, puis le rendez-vous. Ex. : « Dimanche 9 h — Culte d’adoration ».' },
+      { k: 'phone', label: 'Téléphone', type: 'text', help: 'Avec l’indicatif : +229 …' },
+      { k: 'whatsapp', label: 'WhatsApp', type: 'text', help: 'Numéro avec l’indicatif, ou lien wa.me.' },
+      { k: 'email', label: 'E-mail', type: 'text' },
+      { k: 'website', label: 'Site internet', type: 'text' },
+      { k: 'facebook', label: 'Page Facebook (lien)', type: 'text' },
+      { k: 'youtube', label: 'Chaîne YouTube (lien)', type: 'text' },
+      { k: 'address', label: 'Adresse', type: 'text' },
+      { k: 'map_url', label: 'Lien Google Maps (bouton « Itinéraire »)', type: 'text', help: 'Dans Google Maps : Partager › Copier le lien.' },
+      { k: 'accent', label: 'Couleur de la page (facultatif)', type: 'text', help: 'Code couleur, ex. #F9CA22 (jaune Conacce). Vide : jaune.' },
+      { k: 'show_videos', label: 'Afficher la partie « Vidéos »', type: 'checkbox', def: true },
+      { k: 'show_gallery', label: 'Afficher la partie « Galerie »', type: 'checkbox', def: true },
+      { k: 'is_published', label: 'Page visible dans l’appli', type: 'checkbox', def: true },
+    ],
+    validate: v => (v.accent && !/^#?[0-9a-fA-F]{6}$/.test(v.accent.trim())) ? 'La couleur doit ressembler à #F9CA22.' : null,
   },
 };
 
@@ -1613,8 +1646,8 @@ ENT.sermons.check = async (v, row) => {
 ENT.featured = {
   ...ENT.sermons,
   title: 'Grand écran de l’accueil', one: 'une vidéo',
-  where: q => q.eq('is_featured', true).in('section', ['cultes', 'conacce', 'ciu']),
-  intro: `Les vidéos qui défilent sur le grand écran en haut de l’accueil : ${MAX_FEATURED} au maximum, choisies parmi toutes les vidéos (Conacce, CIU, cultes). Pour en ajouter une : ouvrez-la dans « Vidéos » et cochez « Afficher sur le grand écran de l’accueil ». Pour en retirer une : ouvrez-la ici et décochez la case. Sans aucun choix, l’appli montre les ${MAX_FEATURED} dernières vidéos Conacce.`,
+  where: q => q.eq('is_featured', true).in('section', VIDEO_SECTIONS),
+  intro: `Les vidéos qui défilent sur le grand écran en haut de l’accueil (après les affiches) : ${MAX_FEATURED} au maximum, choisies parmi toutes les vidéos (CCC, CIU, Kanodi, CCA, cultes). Pour en ajouter une : ouvrez-la dans « Vidéos » et cochez « Afficher sur le grand écran de l’accueil ». Pour en retirer une : ouvrez-la ici et décochez la case. Sans aucun choix, l’appli montre les ${MAX_FEATURED} dernières vidéos Conacce.`,
   empty: 'Aucune vidéo choisie : l’appli montre les dernières vidéos Conacce.',
   fields: ENT.sermons.fields.map(f => f.k === 'is_featured' ? { ...f, def: true } : f),
 };
@@ -4180,7 +4213,8 @@ async function showTeam() {
 const NAV = [
   ['dash', 'Général', 'Tableau de bord'],
   ['live', 'Diffusion', 'TV en direct'], ['regie', '', 'Régie TV (programmation)'], ['radio', '', 'Radio Dunamis FM'],
-  ['sermons', 'Contenus', 'Vidéos (CCA, CIU, cultes)'], ['featured', '', 'Grand écran de l’accueil'], ['worship', '', 'Musique (masquée)'], ['audio', '', 'Audio'], ['gallery', '', 'Galerie CCA / CIU'], ['works', '', 'Œuvres d’Or'], ['banners', '', 'Affiches de l’accueil'],
+  ['orgs', 'Pages de l’appli', 'Pages CCC · CIU · Kanodi'], ['banners', '', 'Affiches de l’accueil'], ['featured', '', 'Grand écran de l’accueil'],
+  ['sermons', 'Contenus', 'Vidéos (CCC, CIU, Kanodi, CCA, cultes)'], ['gallery', '', 'Galerie photo'], ['worship', '', 'Musique'], ['audio', '', 'Audio'], ['works', '', 'Œuvres d’Or'],
   ['wall', 'Échanges', 'Commentaires'], ['inbox', '', 'Messagerie (contact)'],
   ['settings', 'Paramètres', 'Réglages'], ['team', '', 'Équipe et sauvegarde'],
 ];

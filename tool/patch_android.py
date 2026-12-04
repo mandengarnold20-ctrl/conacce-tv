@@ -1,6 +1,6 @@
 """Ajoute les réglages Android de Conacce TV après `flutter create`.
 
-- Nom affiché : « Conacce TV »
+- Nom affiché : « Conacce Afrique »
 - Permissions : internet, audio en arrière-plan, notifications
 - Activité audio_service (lecture écran verrouillé)
 - Lien de retour de connexion : com.conacce.tv://login-callback
@@ -25,7 +25,7 @@ permissions = """    <uses-permission android:name="android.permission.INTERNET"
 xml = xml.replace("    <application", permissions, 1)
 
 # Nom de l'appli sous l'icône
-xml = xml.replace('android:label="conacce_tv"', 'android:label="Conacce TV"', 1)
+xml = xml.replace('android:label="conacce_tv"', 'android:label="Conacce Afrique"', 1)
 
 # Activité compatible lecture audio en arrière-plan
 xml = xml.replace('android:name=".MainActivity"', 'android:name="com.ryanheise.audioservice.AudioServiceActivity"', 1)

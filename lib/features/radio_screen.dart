@@ -66,7 +66,7 @@ class RadioScreen extends ConsumerWidget {
               tooltip: 'Partager',
               iconSize: 22,
               style: IconButton.styleFrom(side: const BorderSide(color: Color(0x2EFFFFFF)), minimumSize: const Size(52, 52)),
-              onPressed: () => Share.share('Écoutez ${radio?.name ?? 'Radio Dunamis FM'} sur l’appli Conacce TV !'),
+              onPressed: () => Share.share('Écoutez ${radio?.name ?? 'Radio Dunamis FM'} sur l’appli Conacce Afrique !'),
               icon: const Icon(Icons.share_rounded, color: Colors.white),
             ),
             const SizedBox(width: 26),

@@ -33,7 +33,7 @@ Future<void> main() async {
   if (!kIsWeb) {
     await JustAudioBackground.init(
       androidNotificationChannelId: 'com.conacce.tv.audio',
-      androidNotificationChannelName: 'Conacce TV — lecture audio',
+      androidNotificationChannelName: 'Conacce Afrique — lecture audio',
       androidNotificationOngoing: true,
     );
   }
@@ -66,7 +66,7 @@ class ConacceApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final tv = isTvDevice;
     return MaterialApp(
-      title: 'Conacce TV',
+      title: 'Conacce Afrique',
       debugShowCheckedModeBanner: false,
       // Taille du texte : on suit le réglage du téléphone (personnes qui voient mal),
       // mais sans dépasser +15 %, pour que les écrans gardent leur mise en page.
@@ -111,6 +111,6 @@ class _NotConfigured extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Conacce TV : connexion à la base non configurée.', textAlign: TextAlign.center))),
+        body: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('Conacce Afrique : connexion à la base non configurée.', textAlign: TextAlign.center))),
       );
 }

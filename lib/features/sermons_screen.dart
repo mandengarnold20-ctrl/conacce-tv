@@ -465,7 +465,7 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
                             audio.stop();
                           }
                         }),
-                      pill(Icons.share_rounded, 'Partager', () => Share.share('« ${s.title} » — à revoir sur l’appli Conacce TV')),
+                      pill(Icons.share_rounded, 'Partager', () => Share.share('« ${s.title} » — à revoir sur l’appli Conacce Afrique')),
                       if (DownloadsController.supported && s.isDownloadable && s.hasAudio) downloadPill(false),
                       if (DownloadsController.supported && s.isDownloadable && s.hasVideo && !s.isEmbed && !(s.videoUrl ?? '').contains('.m3u8')) downloadPill(true),
                     ]),

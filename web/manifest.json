@@ -1,7 +1,7 @@
 {
-  "name": "Conacce TV",
-  "short_name": "Conacce TV",
-  "description": "Télévision en direct, Radio Dunamis FM, cultes et Œuvres d’Or.",
+  "name": "Conacce Afrique",
+  "short_name": "Conacce Afrique",
+  "description": "Conacce TV en direct, Radio Dunamis FM, CCC, CIU, Kanodi, cultes et Œuvres d’Or.",
   "lang": "fr",
   "start_url": ".",
   "display": "standalone",

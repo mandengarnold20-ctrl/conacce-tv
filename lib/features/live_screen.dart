@@ -27,6 +27,8 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import '../data/branding.dart';
 import '../data/tv_schedule.dart';
+import 'comments_screen.dart';
+import 'home_screen.dart' show openSection;
 import 'live_chat.dart';
 import 'shell.dart';
 import 'tv_overlay.dart';
@@ -525,7 +527,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                         child: _Action(
                           icon: Icons.share_rounded,
                           label: 'Partager',
-                          onTap: () => Share.share('Suivez ${l.title} en direct sur l’appli Conacce TV !'),
+                          onTap: () => Share.share('Suivez ${l.title} en direct sur l’appli Conacce Afrique !'),
                         ),
                       ),
                       if (settings?.donationUrl != null) ...[
@@ -545,6 +547,19 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                 const Padding(padding: EdgeInsets.fromLTRB(20, 18, 20, 0), child: WelcomeSlogan()),
                 const LiveCommentsFeed(),
                 const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 0), child: LiveComposer()),
+                // Tous les commentaires laissés sur la chaîne, avec le pays de chacun.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  child: NavyCard(
+                    onTap: () => openSection(context, 'Commentaires', const CommentsScreen()),
+                    child: Row(children: [
+                      const Icon(Icons.forum_rounded, color: AppColors.sunYellow),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text('Voir tous les commentaires', style: AppTheme.title(size: 14))),
+                      const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                    ]),
+                  ),
+                ),
               ]),
             ),
           ],
@@ -692,13 +707,15 @@ class _Offline extends StatelessWidget {
           child: Column(children: [
             const LogoShine(width: 260, radius: 6),
             const SizedBox(height: 24),
-            Text('Pas de direct en ce moment', style: AppTheme.title(size: 18, weight: FontWeight.w800), textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(
-              live?.nextLiveInfo ?? 'Le prochain culte en direct sera annoncé ici. Revenez bientôt !',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.mist, height: 1.5),
-            ),
+            Text('Retrouvez vos programmes dans un instant !', style: AppTheme.title(size: 17, weight: FontWeight.w600), textAlign: TextAlign.center),
+            if ((live?.nextLiveInfo ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                live!.nextLiveInfo!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.mist, height: 1.5),
+              ),
+            ],
             if (next != null && next.isAfter(DateTime.now())) ...[
               const SizedBox(height: 14),
               NavyCard(

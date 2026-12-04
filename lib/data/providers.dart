@@ -181,11 +181,11 @@ final featuredVideosProvider = FutureProvider<List<Sermon>>((ref) async {
       .select()
       .eq('is_published', true)
       .eq('is_featured', true)
-      .inFilter('section', ['conacce', 'ciu', 'cultes'])
+      .inFilter('section', ['ccc', 'ciu', 'kanodi', 'conacce', 'cultes'])
       .order('created_at', ascending: false)
       .limit(7);
   if (picked.isNotEmpty) return picked.map(Sermon.fromMap).toList();
-  final latest = await _db.from('sermons').select().eq('is_published', true).eq('section', 'conacce').order('created_at', ascending: false).limit(7);
+  final latest = await _db.from('sermons').select().eq('is_published', true).inFilter('section', ['ccc', 'ciu', 'kanodi', 'conacce']).order('created_at', ascending: false).limit(7);
   return latest.map(Sermon.fromMap).toList();
 });
 
@@ -316,4 +316,14 @@ final galleryProvider = FutureProvider.family<List<GalleryPhoto>, String>((ref, 
       .order('created_at', ascending: false)
       .limit(500);
   return rows.map(GalleryPhoto.fromMap).toList();
+});
+
+/// Pages vitrines CCC, CIU et Kanodi (la page reste vide tant que la table n'existe pas).
+final orgPageProvider = FutureProvider.family<OrgPage?, String>((ref, slug) async {
+  try {
+    final row = await _db.from('org_pages').select().eq('slug', slug).maybeSingle();
+    return row == null ? null : OrgPage.fromMap(row);
+  } catch (_) {
+    return null;
+  }
 });

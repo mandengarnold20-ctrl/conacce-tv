@@ -25,7 +25,7 @@ class CommentsScreen extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Commentaires', style: AppTheme.title(size: 26, weight: FontWeight.w800)),
             const SizedBox(height: 4),
-            const Text('Les commentaires laissés sur Conacce TV, avec le pays de chacun.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
+            const Text('Les commentaires laissés sous Conacce TV, avec le pays de chacun.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
           ]),
         ),
         Expanded(

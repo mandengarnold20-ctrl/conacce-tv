@@ -9,17 +9,14 @@ import '../core/widgets/brand.dart';
 import '../core/widgets/responsive.dart';
 import '../data/providers.dart';
 import 'home_screen.dart';
-import 'comments_screen.dart';
 import 'contact_screen.dart';
 import 'live_screen.dart';
 import 'org_screen.dart';
 import 'radio_screen.dart';
-import 'sermons_screen.dart';
-import 'works_screen.dart';
-import 'worship_screen.dart';
 
-/// Menu de l'appli : Accueil, TV, Radio, Commentaires, CCA, CIU, Audio, Œuvres, Vidéos (cultes), Contact.
-enum AppTab { home, tv, radio, comments, cca, ciu, audio, works, videos, contact }
+/// Menu de l'appli Conacce Afrique : Accueil, TV, Radio, CCC, CIU, Kanodi, Contact.
+/// (CCA, cultes, audio, musique et Œuvres d'Or s'ouvrent depuis l'Accueil ; le mur des commentaires depuis la TV.)
+enum AppTab { home, tv, radio, ccc, ciu, kanodi, contact }
 
 final currentTabProvider = StateProvider<AppTab>((ref) => AppTab.home);
 
@@ -29,7 +26,7 @@ final immersiveProvider = StateProvider<bool>((ref) => false);
 /// Téléviseur : demande de remettre la chaîne en plein écran (on choisit « TV » dans le menu).
 final tvFullscreenProvider = StateProvider<int>((ref) => 0);
 
-/// Écran de démarrage : le logo Conacce TV et sa lumière.
+/// Écran de démarrage : le logo Conacce Afrique et sa lumière.
 /// Toucher l'écran ouvre l'accueil.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -59,7 +56,7 @@ class SplashScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     const Spacer(flex: 5),
-                    const LogoShine(width: 300, radius: 8),
+                    const AfriqueLogo(width: 320),
                     const Spacer(flex: 4),
                     const _TapHint(),
                     const SizedBox(height: 40),
@@ -107,7 +104,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  static const _pages = [HomeScreen(), LiveScreen(), RadioScreen(), CommentsScreen(), OrgScreen.cca(), OrgScreen.ciu(), WorshipScreen.audio(), WorksScreen(), SermonsScreen.cultes(), ContactScreen(asTab: true)];
+  static const _pages = [HomeScreen(), LiveScreen(), RadioScreen(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
 
   @override
   void initState() {
@@ -126,23 +123,32 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     Widget badge(IconData icon) => Badge(isLabelVisible: isLive, backgroundColor: AppColors.live, smallSize: 8, child: Icon(icon));
+    // CCC, CIU, Kanodi : leur logo (choisi dans la régie) sert d'icône ; sinon une icône simple.
+    Widget org(String slug, IconData icon) {
+      final logo = ref.watch(orgPageProvider(slug)).valueOrNull?.logoUrl;
+      if (logo == null) return Icon(icon);
+      return Container(
+        width: 26,
+        height: 26,
+        padding: const EdgeInsets.all(1.5),
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: ClipOval(child: Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(icon, size: 18, color: AppColors.navy))),
+      );
+    }
+
     // Icônes fines (au trait), comme une appli moderne ; l'onglet choisi s'allume en jaune.
     final items = <(Widget, String)>[
       (const Icon(Icons.home_outlined), 'Accueil'),
       (badge(Icons.live_tv_outlined), 'TV'),
       (const Icon(Icons.radio_outlined), 'Radio'),
-      (const Icon(Icons.forum_outlined), 'Commentaires'),
-      (const Icon(Icons.public_outlined), 'CCA'),
-      (const Icon(Icons.school_outlined), 'CIU'),
-      (const Icon(Icons.headphones_outlined), 'Audio'),
-      (const Icon(Icons.menu_book_outlined), 'Œuvres'),
-      (const Icon(Icons.video_library_outlined), 'Vidéos'),
+      (org('ccc', Icons.groups_outlined), 'CCC'),
+      (org('ciu', Icons.school_outlined), 'CIU'),
+      (org('kanodi', Icons.auto_awesome_outlined), 'Kanodi'),
       (const Icon(Icons.mail_outline_rounded), 'Contact'),
     ];
     // Filigrane du logo CONACCE Chaplains : seulement sur les pages qui parlent de la Conacce.
     final showMark = switch (tab) {
       AppTab.home || AppTab.tv || AppTab.contact => true,
-      AppTab.cca => true,
       _ => false,
     };
     final body = WaveBackground(
@@ -175,7 +181,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               onDestinationSelected: select,
               labelType: NavigationRailLabelType.all,
               indicatorColor: AppColors.sunYellow,
-              leading: const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: LogoShine(width: 120, radius: 3)),
+              leading: const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: AfriqueLogo(width: 130)),
               selectedIconTheme: const IconThemeData(color: AppColors.navy),
               unselectedIconTheme: const IconThemeData(color: AppColors.muted),
               selectedLabelTextStyle: const TextStyle(color: AppColors.sunYellow, fontWeight: FontWeight.w700, fontSize: 12),
@@ -207,7 +213,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         _lastBack = t;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           duration: Duration(seconds: 3),
-          content: Text('Appuyez encore sur Retour pour quitter Conacce TV'),
+          content: Text('Appuyez encore sur Retour pour quitter Conacce Afrique'),
         ));
       },
       child: scaffold,
@@ -249,10 +255,12 @@ class _ScrollNavBarState extends State<_ScrollNavBar> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    // Barre flottante arrondie : 5 onglets visibles, on glisse au doigt pour les autres.
-    const margin = 14.0;
+    // Barre flottante arrondie : tous les onglets visibles quand l'écran est assez large ;
+    // sinon on glisse au doigt pour voir les derniers.
+    const margin = 12.0;
     final inner = width - margin * 2 - 8;
-    final itemWidth = inner / (widget.items.length <= 5 ? widget.items.length : 5.4);
+    final n = widget.items.length;
+    final itemWidth = inner / n >= 50 ? inner / n : inner / 5.6;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 10),
@@ -298,7 +306,7 @@ class _ScrollNavBarState extends State<_ScrollNavBar> {
                             maxLines: 1,
                             overflow: TextOverflow.fade,
                             softWrap: false,
-                            style: TextStyle(fontSize: 10.5, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                            style: TextStyle(fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
                       ]),
                     ),
                   ),

@@ -402,3 +402,88 @@ class WallComment {
         createdAt: DateTime.tryParse(m['created_at'] as String? ?? '')?.toLocal() ?? DateTime.now(),
       );
 }
+
+/// Page vitrine d'une entité de la Conacce (CCC, CIU, Kanodi), modifiée dans la régie.
+class OrgPage {
+  const OrgPage({
+    required this.slug,
+    required this.name,
+    this.fullName,
+    this.tagline,
+    this.about,
+    this.logoUrl,
+    this.bannerUrl,
+    this.agenda,
+    this.phone,
+    this.whatsapp,
+    this.email,
+    this.website,
+    this.facebook,
+    this.youtube,
+    this.address,
+    this.mapUrl,
+    this.accent,
+    this.showVideos = true,
+    this.showGallery = true,
+  });
+
+  final String slug;
+  final String name;
+  final String? fullName;
+  final String? tagline;
+  final String? about;
+  final String? logoUrl;
+  final String? bannerUrl;
+  final String? agenda;
+  final String? phone;
+  final String? whatsapp;
+  final String? email;
+  final String? website;
+  final String? facebook;
+  final String? youtube;
+  final String? address;
+  final String? mapUrl;
+  final String? accent;
+  final bool showVideos;
+  final bool showGallery;
+
+  /// Rendez-vous de l'agenda : une ligne = un rendez-vous ; « Dimanche 9 h — Culte » → (Dimanche 9 h, Culte).
+  List<(String, String)> get agendaItems => (agenda ?? '')
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .map((l) {
+        final m = RegExp(r'\s+[—–-]\s+').firstMatch(l);
+        return m == null ? ('', l) : (l.substring(0, m.start).trim(), l.substring(m.end).trim());
+      })
+      .toList();
+
+  bool get hasContact => [phone, whatsapp, email, website, facebook, youtube, address, mapUrl].any((v) => v != null && v.trim().isNotEmpty);
+
+  static String? _s(Object? v) {
+    final t = (v as String?)?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  factory OrgPage.fromMap(Map<String, dynamic> m) => OrgPage(
+        slug: m['slug'] as String,
+        name: _s(m['name']) ?? (m['slug'] as String).toUpperCase(),
+        fullName: _s(m['full_name']),
+        tagline: _s(m['tagline']),
+        about: _s(m['about']),
+        logoUrl: _s(m['logo_url']),
+        bannerUrl: _s(m['banner_url']),
+        agenda: _s(m['agenda']),
+        phone: _s(m['phone']),
+        whatsapp: _s(m['whatsapp']),
+        email: _s(m['email']),
+        website: _s(m['website']),
+        facebook: _s(m['facebook']),
+        youtube: _s(m['youtube']),
+        address: _s(m['address']),
+        mapUrl: _s(m['map_url']),
+        accent: _s(m['accent']),
+        showVideos: m['show_videos'] as bool? ?? true,
+        showGallery: m['show_gallery'] as bool? ?? true,
+      );
+}

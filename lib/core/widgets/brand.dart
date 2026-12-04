@@ -104,10 +104,15 @@ class _WavesPainter extends CustomPainter {
 
 /// Logo Conacce TV traversé par un reflet de lumière toutes les quelques secondes.
 class LogoShine extends StatefulWidget {
-  const LogoShine({super.key, this.width = 300, this.radius = 6});
+  const LogoShine({super.key, this.width = 300, this.radius = 6, this.asset = 'assets/images/logo.png', this.label = 'Conacce TV', this.plate = false});
 
   final double width;
   final double radius;
+  final String asset;
+  final String label;
+
+  /// Logo posé sur une plaque blanche arrondie (logo Conacce Afrique, aux lettres bleu foncé).
+  final bool plate;
 
   @override
   State<LogoShine> createState() => _LogoShineState();
@@ -142,42 +147,57 @@ class _LogoShineState extends State<LogoShine> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Conacce TV',
+      label: widget.label,
       image: true,
-      child: ClipRRect(
+      child: Container(
+        decoration: widget.plate
+            ? BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(widget.radius),
+                boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 18, offset: Offset(0, 6))],
+              )
+            : null,
+        padding: widget.plate ? EdgeInsets.symmetric(horizontal: widget.width * .05, vertical: widget.width * .035) : null,
+        child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.radius),
         child: SizedBox(
-          width: widget.width,
-          child: RepaintBoundary(child: Stack(
-            children: [
-              Image.asset('assets/images/logo.png', width: widget.width, fit: BoxFit.fitWidth),
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _c,
-                  builder: (context, _) {
-                    final t = _c.value;
-                    final x = -1.6 + t * 3.6;
-                    return IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment(x - .5, -1),
-                            end: Alignment(x + .5, 1),
-                            colors: const [Color(0x00FFFFFF), Color(0x80FFFFFF), Color(0x00FFFFFF)],
-                            stops: const [.3, .5, .7],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          )),
+          width: widget.plate ? widget.width * .9 : widget.width,
+          // Le reflet ne passe que sur le dessin du logo (pas sur le fond transparent).
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _c,
+              child: Image.asset(widget.asset, width: widget.plate ? widget.width * .9 : widget.width, fit: BoxFit.fitWidth),
+              builder: (context, image) {
+                final x = -1.6 + _c.value * 3.6;
+                return ShaderMask(
+                  blendMode: BlendMode.srcATop,
+                  shaderCallback: (rect) => LinearGradient(
+                    begin: Alignment(x - .5, -1),
+                    end: Alignment(x + .5, 1),
+                    colors: const [Color(0x00FFFFFF), Color(0x80FFFFFF), Color(0x00FFFFFF)],
+                    stops: const [.3, .5, .7],
+                  ).createShader(rect),
+                  child: image,
+                );
+              },
+            ),
+          ),
         ),
+      ),
       ),
     );
   }
+}
+
+/// Logo de l'appli Conacce Afrique, sur sa plaque blanche, avec le même reflet.
+class AfriqueLogo extends StatelessWidget {
+  const AfriqueLogo({super.key, this.width = 300});
+
+  final double width;
+
+  @override
+  Widget build(BuildContext context) =>
+      LogoShine(width: width, radius: width * .06, asset: 'assets/images/conacce_afrique.png', label: 'Conacce Afrique', plate: true);
 }
 
 /// Cercle de lumière tournant (Radio Dunamis FM).
