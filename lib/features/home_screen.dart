@@ -71,21 +71,29 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final banners = ref.watch(bannersProvider).valueOrNull ?? const <HomeBanner>[];
     final featured = ref.watch(featuredVideosProvider);
-    final sermons = ref.watch(sermonsProvider(('cultes', null))).valueOrNull ?? const <Sermon>[];
     final works = ref.watch(worksProvider).valueOrNull ?? const <Work>[];
     final width = MediaQuery.sizeOf(context).width;
 
-    // Grand écran : les affiches de la régie d'abord, puis les vidéos « grand écran ».
-    final slides = <_Slide>[
-      for (final b in banners)
-        _Slide(image: b.imageUrl, title: b.title, subtitle: b.subtitle, tag: b.ctaLabel, onTap: () => _openBanner(context, ref, b)),
-      for (final s in featured.valueOrNull ?? const <Sermon>[])
-        _Slide(image: s.coverUrl, title: s.title, subtitle: s.speaker, tag: 'Vidéo', play: true, onTap: () => openSermon(context, s)),
-    ];
+    // Bannière défilante : les affiches de la régie (l'image porte son texte, comme sur me tv).
+    // Sans affiche, les vidéos « À la une » prennent la place.
+    final slides = banners.isNotEmpty
+        ? <_Slide>[for (final b in banners) _Slide(image: b.imageUrl, title: '', onTap: () => _openBanner(context, ref, b))]
+        : <_Slide>[
+            for (final s in featured.valueOrNull ?? const <Sermon>[])
+              _Slide(image: s.coverUrl, title: s.title, subtitle: s.speaker, play: true, onTap: () => openSermon(context, s)),
+          ];
+    // « À la une » : les vidéos choisies dans la régie (sinon les plus récentes) ; « Temps forts » : la catégorie du même nom.
+    final une = (featured.valueOrNull ?? const <Sermon>[]).where((v) => v.category != SermonCategory.tempsForts).toList();
+    final forts = ref.watch(sermonsProvider(('cultes', SermonCategory.tempsForts))).valueOrNull ?? const <Sermon>[];
+    void seeVideos(SermonCategory? c) {
+      ref.read(sermonCategoryProvider.notifier).state = c;
+      _go(ref, AppTab.videos);
+    }
 
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(bannersProvider);
+        ref.invalidate(sermonsProvider(('cultes', SermonCategory.tempsForts)));
         ref.invalidate(sermonsProvider);
         ref.invalidate(featuredVideosProvider);
         ref.invalidate(worksProvider);
@@ -114,17 +122,30 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ]),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
+            ]),
+          ),
 
-              if (slides.isNotEmpty)
-                _HeroCarousel(slides: slides)
-              else if (featured.isLoading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
-                  child: AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator())),
-                )
-              else
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les affiches et les vidéos à la une apparaîtront ici.')),
+          // Bannière défilante, d'un bord à l'autre de l'écran
+          if (slides.isNotEmpty)
+            _HeroCarousel(slides: slides)
+          else if (featured.isLoading)
+            const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
+          else
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les affiches de l’accueil apparaîtront ici.')),
+
+          MaxWidth(
+            maxWidth: 1000,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // Vidéos Conacce, puis les temps forts
+              if (une.isNotEmpty) ...[
+                SectionTitle('À la une', onSeeAll: () => seeVideos(null)),
+                _VideoRow(items: une),
+              ],
+              if (forts.isNotEmpty) ...[
+                SectionTitle('Temps forts', onSeeAll: () => seeVideos(SermonCategory.tempsForts)),
+                _VideoRow(items: forts),
+              ],
 
               // Ce qui passe sur Conacce TV, et la radio
               Padding(
@@ -159,21 +180,6 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-
-              // Cultes enregistrés
-              if (sermons.isNotEmpty) ...[
-                SectionTitle('Cultes et prédications', onSeeAll: () => openSection(context, 'Cultes', const SermonsScreen.cultes())),
-                SizedBox(
-                  height: 178,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    itemCount: sermons.length.clamp(0, 12),
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (context, i) => SizedBox(width: 210, child: SermonCard(sermon: sermons[i])),
-                  ),
-                ),
-              ],
 
               // Musique et audio
               const SectionTitle('Écouter'),
@@ -339,98 +345,131 @@ class _HeroCarouselState extends State<_HeroCarousel> with SingleTickerProviderS
     final i = _i.clamp(0, n - 1);
     final s = widget.slides[i];
     final wide = MediaQuery.sizeOf(context).width >= 760;
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: GestureDetector(
-          onTap: s.onTap,
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v.abs() < 120) return;
-            _show(_i + (v < 0 ? 1 : -1));
-            _restart();
-          },
-          child: AspectRatio(
-            aspectRatio: wide ? 21 / 8 : 16 / 10,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Stack(fit: StackFit.expand, children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 900),
-                  child: AnimatedBuilder(
-                    key: ValueKey(i),
-                    animation: _zoom,
-                    builder: (_, child) => Transform.scale(scale: 1 + .07 * Curves.easeOut.transform(_zoom.value), alignment: const Alignment(.2, 0), child: child),
-                    child: NetCover(url: s.image, radius: 0),
-                  ),
-                ),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x00080F43), Color(0x00080F43), Color(0xEB080F43)],
-                      stops: [0, .4, 1],
-                    ),
-                  ),
-                ),
-                if (s.play)
-                  Center(
-                    child: Container(
-                      width: 54,
-                      height: 54,
-                      decoration: const BoxDecoration(gradient: AppColors.sunGradient, shape: BoxShape.circle),
-                      child: const Icon(Icons.play_arrow_rounded, color: AppColors.navy, size: 32),
-                    ),
-                  ),
-                Positioned(
-                  left: 18,
-                  right: 18,
-                  bottom: 16,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 500),
-                    child: Column(key: ValueKey(i), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      if (s.tag != null)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(6)),
-                          child: Text(s.tag!, style: AppTheme.title(size: 10.5, weight: FontWeight.w700, color: AppColors.navy)),
-                        ),
-                      Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: wide ? 24 : 18, weight: FontWeight.w800)),
-                      if (s.subtitle != null && s.subtitle!.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(s.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12.5)),
-                      ],
-                    ]),
-                  ),
-                ),
-              ]),
+    final hasText = s.title.isNotEmpty;
+    // D'un bord à l'autre, sans marge ni coins arrondis ; les points sont posés sur l'image.
+    return GestureDetector(
+      onTap: s.onTap,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() < 120) return;
+        _show(_i + (v < 0 ? 1 : -1));
+        _restart();
+      },
+      child: AspectRatio(
+        aspectRatio: wide ? 18 / 5 : 16 / 9,
+        child: ClipRect(
+          child: Stack(fit: StackFit.expand, children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 900),
+              child: AnimatedBuilder(
+                key: ValueKey(i),
+                animation: _zoom,
+                builder: (_, child) => Transform.scale(scale: 1 + .06 * Curves.easeOut.transform(_zoom.value), child: child),
+                child: NetCover(url: s.image, radius: 0),
+              ),
             ),
-          ),
-        ),
-      ),
-      if (n > 1)
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var k = 0; k < n; k++)
-              GestureDetector(
-                onTap: () {
-                  _show(k);
-                  _restart();
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: k == i ? 20 : 7,
-                  height: 7,
-                  decoration: BoxDecoration(color: k == i ? AppColors.sunYellow : const Color(0x55FFFFFF), borderRadius: BorderRadius.circular(4)),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: hasText ? const [Color(0x00080F43), Color(0x00080F43), Color(0xE6080F43)] : const [Color(0x00080F43), Color(0x00080F43), Color(0x66080F43)],
+                  stops: const [0, .55, 1],
                 ),
+              ),
+            ),
+            if (s.play)
+              const Center(
+                child: CircleAvatar(radius: 26, backgroundColor: AppColors.live, child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 30)),
+              ),
+            if (hasText)
+              Positioned(
+                left: 18,
+                right: 18,
+                bottom: n > 1 ? 30 : 16,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 500),
+                  child: Column(key: ValueKey(i), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: wide ? 24 : 18, weight: FontWeight.w800)),
+                    if (s.subtitle != null && s.subtitle!.isNotEmpty)
+                      Text(s.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12.5)),
+                  ]),
+                ),
+              ),
+            if (n > 1)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 10,
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var k = 0; k < n; k++)
+                    GestureDetector(
+                      onTap: () {
+                        _show(k);
+                        _restart();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: k == i ? 18 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(color: k == i ? Colors.white : const Color(0x88FFFFFF), borderRadius: BorderRadius.circular(4)),
+                      ),
+                    ),
+                ]),
               ),
           ]),
         ),
-    ]);
+      ),
+    );
+  }
+}
+
+/// Ligne de grandes vignettes (comme « À la une » sur me tv) : image 16:9, bouton lecture, titre en capitales.
+class _VideoRow extends StatelessWidget {
+  const _VideoRow({required this.items});
+
+  final List<Sermon> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = (MediaQuery.sizeOf(context).width * .72).clamp(240.0, 340.0);
+    return SizedBox(
+      height: w * 9 / 16 + 58,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: items.length.clamp(0, 12),
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (context, i) {
+          final v = items[i];
+          final sub = [v.speaker, v.kindLabel].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+          return SizedBox(
+            width: w,
+            child: InkWell(
+              onTap: () => openSermon(context, v),
+              borderRadius: BorderRadius.circular(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(fit: StackFit.expand, children: [
+                    NetCover(url: v.coverUrl, radius: 14),
+                    const Positioned(
+                      left: 10,
+                      bottom: 10,
+                      child: CircleAvatar(radius: 19, backgroundColor: AppColors.live, child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24)),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+                Text(v.title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 14, weight: FontWeight.w800)),
+                if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 

@@ -13,10 +13,11 @@ import 'contact_screen.dart';
 import 'live_screen.dart';
 import 'org_screen.dart';
 import 'radio_screen.dart';
+import 'sermons_screen.dart';
 
-/// Menu de l'appli Conacce Afrique : Accueil, TV, Radio, CCC, CIU, Kanodi, Contact.
+/// Menu de l'appli Conacce Afrique : Accueil, TV, Radio, Vidéos, CCC, CIU, Kanodi, Contact.
 /// (CCA, cultes, audio, musique et Œuvres d'Or s'ouvrent depuis l'Accueil ; le mur des commentaires depuis la TV.)
-enum AppTab { home, tv, radio, ccc, ciu, kanodi, contact }
+enum AppTab { home, tv, radio, videos, ccc, ciu, kanodi, contact }
 
 final currentTabProvider = StateProvider<AppTab>((ref) => AppTab.home);
 
@@ -104,7 +105,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  static const _pages = [HomeScreen(), LiveScreen(), RadioScreen(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
+  static const _pages = [HomeScreen(), LiveScreen(), RadioScreen(), SermonsScreen.cultes(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
 
   @override
   void initState() {
@@ -141,6 +142,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       (const Icon(Icons.home_outlined), 'Accueil'),
       (badge(Icons.live_tv_outlined), 'TV'),
       (const Icon(Icons.radio_outlined), 'Radio'),
+      (const Icon(Icons.video_library_outlined), 'Vidéos'),
       (org('ccc', Icons.groups_outlined), 'CCC'),
       (org('ciu', Icons.school_outlined), 'CIU'),
       (org('kanodi', Icons.auto_awesome_outlined), 'Kanodi'),
@@ -260,7 +262,7 @@ class _ScrollNavBarState extends State<_ScrollNavBar> {
     const margin = 12.0;
     final inner = width - margin * 2 - 8;
     final n = widget.items.length;
-    final itemWidth = inner / n >= 50 ? inner / n : inner / 5.6;
+    final itemWidth = inner / n >= 43 ? inner / n : inner / 5.6;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 10),

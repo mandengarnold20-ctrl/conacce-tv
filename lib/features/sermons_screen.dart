@@ -130,7 +130,7 @@ class _SermonsScreenState extends ConsumerState<SermonsScreen> {
               ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Vidéos', style: AppTheme.title(size: 26, weight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  const Text('Les cultes enregistrés, à revoir quand vous voulez.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
+                  const Text('Cultes, enseignements et temps forts, à revoir quand vous voulez.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
                 ])
               : Row(children: [
             // La Conacce et ses projets d'abord, les cultes ensuite.

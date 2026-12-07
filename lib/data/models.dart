@@ -97,7 +97,7 @@ enum SermonCategory {
   autre('Autre');
 
   /// Les catégories proposées dans l'appli (les autres restent visibles dans « Tous »).
-  static const shown = [special, tempsForts, spots];
+  static const shown = [tempsForts, special, spots];
 
   const SermonCategory(this.label);
   final String label;
