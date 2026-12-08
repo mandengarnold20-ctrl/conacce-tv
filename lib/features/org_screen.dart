@@ -9,6 +9,7 @@ import '../core/widgets/responsive.dart';
 import '../data/countries.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
+import 'events.dart';
 import 'gallery_screen.dart';
 import 'sermons_screen.dart';
 
@@ -118,6 +119,7 @@ class OrgScreen extends ConsumerWidget {
       );
     }
 
+    final events = ref.watch(eventsProvider(org)).valueOrNull ?? const <AppEvent>[];
     final top = MediaQuery.paddingOf(context).top;
     final hasHero = info?.bannerUrl != null || info?.logoUrl != null;
 
@@ -133,6 +135,13 @@ class OrgScreen extends ConsumerWidget {
         _QuickActions(info: info, accent: accent),
         if (info.about != null) _About(org: org, text: info.about!),
         if (info.agendaItems.isNotEmpty) _Agenda(items: info.agendaItems, accent: accent),
+      ],
+      // Événements et annonces de cette œuvre (régie : « Agenda et annonces »)
+      if (events.isNotEmpty) ...[
+        const SizedBox(height: 22),
+        Text('Événements et annonces', style: AppTheme.title(size: 18, weight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        for (final e in events.take(6)) EventTile(event: e),
       ],
       if (showVideos || showGallery) ...[
         const SizedBox(height: 20),

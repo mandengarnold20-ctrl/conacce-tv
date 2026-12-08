@@ -37,8 +37,8 @@ class ContactScreen extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('Restons en contact', style: AppTheme.title(size: 22, weight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                const Text('Où que vous soyez dans le monde, écrivez-nous : nous lisons chaque message.',
-                    style: TextStyle(color: AppColors.mist, height: 1.5)),
+                Text(settings.text('contact_intro', 'Où que vous soyez dans le monde, écrivez-nous : nous lisons chaque message.'),
+                    style: const TextStyle(color: AppColors.mist, height: 1.5)),
                 const SizedBox(height: 18),
                 _LinkCard(
                   icon: Icons.language_rounded,
@@ -86,7 +86,7 @@ class ContactScreen extends ConsumerWidget {
                 const Text('Prière, témoignage, question… Indiquez votre pays : votre drapeau apparaîtra avec votre message.',
                     style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.5)),
                 const SizedBox(height: 14),
-                const _MessageForm(),
+                _MessageForm(prayerIntro: settings.text('prayer_intro', 'Confiez-nous votre sujet de prière : l’équipe priera pour vous. Votre demande reste privée.')),
               ]),
             ),
           ],
@@ -134,7 +134,9 @@ class _LinkCard extends StatelessWidget {
 }
 
 class _MessageForm extends StatefulWidget {
-  const _MessageForm();
+  const _MessageForm({required this.prayerIntro});
+
+  final String prayerIntro;
 
   @override
   State<_MessageForm> createState() => _MessageFormState();
@@ -147,6 +149,7 @@ class _MessageFormState extends State<_MessageForm> {
   final _body = TextEditingController();
   String? _country;
   bool _sending = false;
+  bool _prayer = false;
 
   @override
   void initState() {
@@ -185,9 +188,11 @@ class _MessageFormState extends State<_MessageForm> {
         countryName: countryName(_country),
         email: _email.text,
         phone: _phone.text,
+        prayer: _prayer,
       );
       _body.clear();
-      messenger.showSnackBar(const SnackBar(content: Text('Merci ! Votre message a bien été envoyé à la CONACCE.')));
+      messenger.showSnackBar(SnackBar(
+          content: Text(_prayer ? 'Merci ! Votre sujet de prière a été confié à l’équipe. Nous prions pour vous.' : 'Merci ! Votre message a bien été envoyé à la CONACCE.')));
     } catch (e) {
       final wait = e.toString().contains('Patientez');
       messenger.showSnackBar(SnackBar(content: Text(wait ? 'Patientez quelques secondes avant un nouveau message.' : 'Message non envoyé. Vérifiez votre connexion.')));
@@ -219,7 +224,42 @@ class _MessageFormState extends State<_MessageForm> {
 
   @override
   Widget build(BuildContext context) {
+    Widget kind(String label, IconData icon, bool prayer) {
+      final on = _prayer == prayer;
+      return Expanded(
+        child: InkWell(
+          onTap: () => setState(() => _prayer = prayer),
+          borderRadius: BorderRadius.circular(14),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: on ? AppColors.sunYellow : const Color(0x330B1463),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: on ? Colors.transparent : const Color(0x22FFFFFF)),
+            ),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 18, color: on ? AppColors.navy : Colors.white),
+              const SizedBox(width: 8),
+              Text(label, style: TextStyle(color: on ? AppColors.navy : Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+            ]),
+          ),
+        ),
+      );
+    }
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        kind('Message', Icons.mail_rounded, false),
+        const SizedBox(width: 10),
+        kind('Demande de prière', Icons.volunteer_activism_rounded, true),
+      ]),
+      if (_prayer)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(widget.prayerIntro, style: const TextStyle(color: AppColors.mist, fontSize: 13, height: 1.5)),
+        ),
+      const SizedBox(height: 12),
       TextField(controller: _name, maxLength: 60, textCapitalization: TextCapitalization.words, decoration: _deco('Votre nom', icon: Icons.person_rounded).copyWith(counterText: '')),
       const SizedBox(height: 10),
       InkWell(
@@ -240,9 +280,9 @@ class _MessageFormState extends State<_MessageForm> {
       const SizedBox(height: 10),
       TextField(controller: _phone, keyboardType: TextInputType.phone, maxLength: 30, decoration: _deco('Téléphone / WhatsApp (facultatif)', icon: Icons.phone_rounded).copyWith(counterText: '')),
       const SizedBox(height: 10),
-      TextField(controller: _body, minLines: 4, maxLines: 8, maxLength: 2000, decoration: _deco('Votre message').copyWith(alignLabelWithHint: true)),
+      TextField(controller: _body, minLines: 4, maxLines: 8, maxLength: 2000, decoration: _deco(_prayer ? 'Votre sujet de prière' : 'Votre message').copyWith(alignLabelWithHint: true)),
       const SizedBox(height: 14),
-      SunButton(label: _sending ? 'Envoi…' : 'Envoyer mon message', icon: Icons.send_rounded, onPressed: _sending ? null : _send),
+      SunButton(label: _sending ? 'Envoi…' : _prayer ? 'Confier mon sujet de prière' : 'Envoyer mon message', icon: Icons.send_rounded, onPressed: _sending ? null : _send),
     ]);
   }
 }

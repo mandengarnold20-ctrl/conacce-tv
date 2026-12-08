@@ -237,6 +237,20 @@ final settingsProvider = FutureProvider<AppSettings>((ref) async {
   return row == null ? const AppSettings() : AppSettings.fromMap(row);
 });
 
+/// Agenda et annonces à venir (ou sans date), toutes œuvres confondues ; [org] limite à une œuvre.
+/// Un événement reste affiché jusqu'au lendemain de sa fin.
+final eventsProvider = FutureProvider.family<List<AppEvent>, String?>((ref, org) async {
+  final since = DateTime.now().toUtc().subtract(const Duration(days: 1)).toIso8601String();
+  try {
+    var q = _db.from('events').select().eq('is_published', true);
+    if (org != null) q = q.eq('org', org);
+    final rows = await q.or('starts_at.is.null,starts_at.gte.$since,ends_at.gte.$since').order('starts_at', ascending: true, nullsFirst: false).limit(40);
+    return rows.map(AppEvent.fromMap).toList();
+  } catch (_) {
+    return const [];
+  }
+});
+
 /// Jour en cours à l'heure de Douala / Lagos (UTC+1) : les messages changent chaque jour.
 String todayLagos() {
   final d = DateTime.now().toUtc().add(const Duration(hours: 1));
@@ -288,6 +302,7 @@ Future<void> sendMessage({
   String? countryName,
   String? email,
   String? phone,
+  bool prayer = false,
 }) async {
   String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
   await _db.from('messages').insert({
@@ -298,6 +313,7 @@ Future<void> sendMessage({
     'country_name': countryName,
     'email': clean(email),
     'phone': clean(phone),
+    if (prayer) 'kind': 'priere',
   });
 }
 

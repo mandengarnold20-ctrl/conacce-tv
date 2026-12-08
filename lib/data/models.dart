@@ -297,7 +297,48 @@ class HomeBanner {
 
 /// Réglages (table app_settings, id = 1).
 class AppSettings {
-  const AppSettings({this.manOfGodName, this.donationUrl, this.whatsappUrl, this.facebookUrl, this.youtubeUrl, this.contactEmail, this.websiteUrl, this.showCountriesCca = true, this.showCountriesCiu = true});
+  const AppSettings({
+    this.manOfGodName,
+    this.donationUrl,
+    this.whatsappUrl,
+    this.facebookUrl,
+    this.youtubeUrl,
+    this.contactEmail,
+    this.websiteUrl,
+    this.showCountriesCca = true,
+    this.showCountriesCiu = true,
+    this.lock = const AppLock(),
+    this.homeLayout = const [],
+    this.services = const [],
+    this.texts = const {},
+  });
+
+  /// Verrouillage de l'appli (réglé dans la régie).
+  final AppLock lock;
+
+  /// Parties de l'accueil, dans l'ordre choisi par la régie ; vide = ordre d'origine.
+  final List<HomePart> homeLayout;
+
+  /// Horaires des cultes (« Nos rendez-vous »).
+  final List<ServiceTime> services;
+
+  /// Textes de l'appli modifiés par la régie (clé → texte).
+  final Map<String, String> texts;
+
+  /// Texte réglé dans la régie, sinon [fallback].
+  String text(String key, String fallback) {
+    final v = texts[key]?.trim();
+    return v == null || v.isEmpty ? fallback : v;
+  }
+
+  /// Parties de l'accueil à afficher, dans l'ordre. Les parties inconnues de la régie gardent l'ordre d'origine.
+  List<HomePart> get homeParts {
+    final list = <HomePart>[...homeLayout.where((p) => HomePart.keys.contains(p.key))];
+    for (final k in HomePart.keys) {
+      if (!list.any((p) => p.key == k)) list.add(HomePart(k));
+    }
+    return list.where((p) => p.on).toList();
+  }
 
   /// Choix de la régie : barre des pays (drapeaux) dans CCA et dans CIU.
   final bool showCountriesCca;
@@ -325,6 +366,97 @@ class AppSettings {
         youtubeUrl: m['youtube_url'] as String?,
         contactEmail: m['contact_email'] as String?,
         websiteUrl: m['website_url'] as String?,
+        lock: m['app_lock'] is Map ? AppLock.fromMap(Map<String, dynamic>.from(m['app_lock'] as Map)) : const AppLock(),
+        homeLayout: m['home_layout'] is List
+            ? [for (final x in m['home_layout'] as List) if (x is Map && x['k'] is String) HomePart(x['k'] as String, on: x['on'] != false, title: x['title'] as String?)]
+            : const [],
+        services: m['services'] is List ? [for (final x in m['services'] as List) if (x is Map) ServiceTime.fromMap(Map<String, dynamic>.from(x))] : const [],
+        texts: m['app_texts'] is Map ? {for (final e in (m['app_texts'] as Map).entries) if (e.value is String) e.key.toString(): e.value as String} : const {},
+      );
+}
+
+/// Verrouillage de l'appli : maintenant, ou entre deux dates.
+class AppLock {
+  const AppLock({this.on = false, this.at, this.until, this.message});
+
+  final bool on;
+  final DateTime? at;
+  final DateTime? until;
+  final String? message;
+
+  bool activeAt(DateTime now) => on && (at == null || !now.isBefore(at!)) && (until == null || now.isBefore(until!));
+
+  factory AppLock.fromMap(Map<String, dynamic> m) => AppLock(
+        on: m['on'] == true,
+        at: DateTime.tryParse(m['at'] as String? ?? ''),
+        until: DateTime.tryParse(m['until'] as String? ?? ''),
+        message: m['msg'] as String?,
+      );
+}
+
+/// Une partie de l'accueil (clé connue de la régie, visible ou non, titre éventuel).
+class HomePart {
+  const HomePart(this.key, {this.on = true, this.title});
+
+  final String key;
+  final bool on;
+  final String? title;
+
+  static const keys = ['banner', 'une', 'forts', 'tv', 'radio', 'agenda', 'rdv', 'oeuvres', 'ecouter', 'works', 'contact'];
+
+  String titleOr(String fallback) => (title?.trim().isNotEmpty ?? false) ? title!.trim() : fallback;
+}
+
+/// Horaire de culte (jour 1 = lundi … 7 = dimanche).
+class ServiceTime {
+  const ServiceTime({required this.day, required this.time, required this.label, this.place});
+
+  final int day;
+  final String time;
+  final String label;
+  final String? place;
+
+  static const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  String get dayLabel => days[(day - 1).clamp(0, 6)];
+  String get timeLabel => time.replaceFirst(':', ' h ');
+
+  factory ServiceTime.fromMap(Map<String, dynamic> m) => ServiceTime(
+        day: (m['day'] as num?)?.toInt() ?? 7,
+        time: m['time'] as String? ?? '09:00',
+        label: m['label'] as String? ?? '',
+        place: m['place'] as String?,
+      );
+}
+
+/// Événement ou annonce (table events).
+class AppEvent {
+  const AppEvent({required this.id, required this.kind, required this.org, required this.title, this.startsAt, this.endsAt, this.place, this.body, this.imageUrl, this.linkUrl});
+
+  final String id;
+  final String kind; // evenement | annonce
+  final String org; // conacce | ccc | ciu | kanodi
+  final String title;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final String? place;
+  final String? body;
+  final String? imageUrl;
+  final String? linkUrl;
+
+  bool get isAnnouncement => kind == 'annonce';
+  String get orgLabel => switch (org) { 'ccc' => 'CCC', 'ciu' => 'CIU', 'kanodi' => 'Kanodi', _ => 'Conacce' };
+
+  factory AppEvent.fromMap(Map<String, dynamic> m) => AppEvent(
+        id: m['id'] as String,
+        kind: m['kind'] as String? ?? 'evenement',
+        org: m['org'] as String? ?? 'conacce',
+        title: m['title'] as String? ?? '',
+        startsAt: DateTime.tryParse(m['starts_at'] as String? ?? '')?.toLocal(),
+        endsAt: DateTime.tryParse(m['ends_at'] as String? ?? '')?.toLocal(),
+        place: m['place'] as String?,
+        body: m['body'] as String?,
+        imageUrl: m['image_url'] as String?,
+        linkUrl: m['link_url'] as String?,
       );
 }
 

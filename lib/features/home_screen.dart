@@ -12,6 +12,7 @@ import '../core/widgets/responsive.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../data/tv_schedule.dart';
+import 'events.dart';
 import 'org_screen.dart';
 import 'sermons_screen.dart';
 import 'shell.dart';
@@ -90,9 +91,148 @@ class HomeScreen extends ConsumerWidget {
       _go(ref, AppTab.videos);
     }
 
+    final settings = ref.watch(settingsProvider).valueOrNull ?? const AppSettings();
+    final parts = settings.homeParts;
+    final events = parts.any((p) => p.key == 'agenda') ? ref.watch(eventsProvider(null)).valueOrNull ?? const <AppEvent>[] : const <AppEvent>[];
+
+    Widget part(HomePart p, HomePart? next) {
+      switch (p.key) {
+        case 'une':
+          if (une.isEmpty) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('À la une'), onSeeAll: () => seeVideos(null)),
+            _VideoRow(items: une),
+          ]);
+        case 'forts':
+          if (forts.isEmpty) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('Temps forts'), onSeeAll: () => seeVideos(SermonCategory.tempsForts)),
+            _VideoRow(items: forts),
+          ]);
+        case 'tv':
+          final tv = _NowOnTv(onTap: () => _go(ref, AppTab.tv));
+          final withRadio = next?.key == 'radio' && width >= 760;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: withRadio
+                ? IntrinsicHeight(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(flex: 3, child: tv),
+                      const SizedBox(width: 12),
+                      Expanded(flex: 2, child: _RadioCard(onTap: () => _go(ref, AppTab.radio))),
+                    ]),
+                  )
+                : tv,
+          );
+        case 'radio':
+          return Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: _RadioCard(onTap: () => _go(ref, AppTab.radio)));
+        case 'agenda':
+          if (events.isEmpty) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('Agenda et annonces'),
+                onSeeAll: events.length > 3 ? () => openSection(context, p.titleOr('Agenda et annonces'), const EventsScreen()) : null),
+            EventRow(items: events),
+          ]);
+        case 'rdv':
+          if (settings.services.isEmpty) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('Nos rendez-vous')),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _Services(items: settings.services)),
+          ]);
+        case 'oeuvres':
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('Nos œuvres')),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _OrgGrid(
+                columns: width >= 760 ? 4 : 2,
+                items: [
+                  _OrgItem('ccc', 'CCC', Icons.groups_rounded, () => _go(ref, AppTab.ccc)),
+                  _OrgItem('ciu', 'CIU', Icons.school_rounded, () => _go(ref, AppTab.ciu)),
+                  _OrgItem('kanodi', 'Kanodi', Icons.auto_awesome_rounded, () => _go(ref, AppTab.kanodi)),
+                  _OrgItem(null, 'CCA', Icons.public_rounded, () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca()),
+                      fullName: 'Conacce Chaplains Afrique', asset: 'assets/images/conacce_chaplains.png'),
+                ],
+              ),
+            ),
+          ]);
+        case 'ecouter':
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('Écouter')),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(children: [
+                Expanded(
+                  child: _Shortcut(
+                    icon: Icons.music_note_rounded,
+                    title: 'Louange et adoration',
+                    subtitle: 'Chants à écouter',
+                    colors: const [Color(0xFFF9CA22), Color(0xFFFA5304)],
+                    onTap: () => openSection(context, 'Musique', const WorshipScreen()),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Shortcut(
+                    icon: Icons.headphones_rounded,
+                    title: 'Messages audio',
+                    subtitle: 'Enseignements',
+                    colors: const [Color(0xFF3B82F6), Color(0xFF0D2389)],
+                    onTap: () => openSection(context, 'Audio', const WorshipScreen.audio()),
+                  ),
+                ),
+              ]),
+            ),
+          ]);
+        case 'works':
+          if (works.isEmpty) return const SizedBox.shrink();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SectionTitle(p.titleOr('Œuvres d’Or'), onSeeAll: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
+            SizedBox(
+              height: 190,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: works.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (context, i) => SizedBox(width: 110, child: WorkCover(work: works[i])),
+              ),
+            ),
+          ]);
+        case 'contact':
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+            child: NavyCard(
+              onTap: () => _go(ref, AppTab.contact),
+              child: Row(children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(13)),
+                  child: const Icon(Icons.forum_rounded, color: AppColors.navy),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.titleOr(settings.text('contact_title', 'Écrivez-nous')), style: AppTheme.title(size: 14)),
+                    const SizedBox(height: 2),
+                    Text(settings.text('contact_text', 'Prière, témoignage, question : nous lisons chaque message.'),
+                        style: const TextStyle(color: AppColors.mist, fontSize: 12)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+              ]),
+            ),
+          );
+      }
+      return const SizedBox.shrink();
+    }
+
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(bannersProvider);
+        ref.invalidate(settingsProvider);
+        ref.invalidate(eventsProvider);
         ref.invalidate(sermonsProvider(('cultes', SermonCategory.tempsForts)));
         ref.invalidate(sermonsProvider);
         ref.invalidate(featuredVideosProvider);
@@ -126,132 +266,23 @@ class HomeScreen extends ConsumerWidget {
             ]),
           ),
 
-          // Bannière défilante, d'un bord à l'autre de l'écran
-          if (slides.isNotEmpty)
-            _HeroCarousel(slides: slides)
-          else if (featured.isLoading)
-            const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
-          else
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les affiches de l’accueil apparaîtront ici.')),
+          // Les parties de l'accueil, dans l'ordre choisi dans la régie (« Organisation de l'accueil »).
+          for (var k = 0; k < parts.length; k++)
+            if (!(parts[k].key == 'radio' && k > 0 && parts[k - 1].key == 'tv' && width >= 760))
+              parts[k].key == 'banner'
+                  ? (slides.isNotEmpty
+                      ? _HeroCarousel(slides: slides)
+                      : featured.isLoading
+                          ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
+                          : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les affiches de l’accueil apparaîtront ici.')))
+                  : MaxWidth(maxWidth: 1000, child: part(parts[k], k + 1 < parts.length ? parts[k + 1] : null)),
 
           MaxWidth(
             maxWidth: 1000,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // Vidéos Conacce, puis les temps forts
-              if (une.isNotEmpty) ...[
-                SectionTitle('À la une', onSeeAll: () => seeVideos(null)),
-                _VideoRow(items: une),
-              ],
-              if (forts.isNotEmpty) ...[
-                SectionTitle('Temps forts', onSeeAll: () => seeVideos(SermonCategory.tempsForts)),
-                _VideoRow(items: forts),
-              ],
-
-              // Ce qui passe sur Conacce TV, et la radio
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                child: width >= 760
-                    ? IntrinsicHeight(
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Expanded(flex: 3, child: _NowOnTv(onTap: () => _go(ref, AppTab.tv))),
-                          const SizedBox(width: 12),
-                          Expanded(flex: 2, child: _RadioCard(onTap: () => _go(ref, AppTab.radio))),
-                        ]),
-                      )
-                    : Column(children: [
-                        _NowOnTv(onTap: () => _go(ref, AppTab.tv)),
-                        const SizedBox(height: 12),
-                        _RadioCard(onTap: () => _go(ref, AppTab.radio)),
-                      ]),
-              ),
-
-              // Les œuvres de la Conacce
-              const SectionTitle('Nos œuvres'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _OrgGrid(
-                  columns: width >= 760 ? 4 : 2,
-                  items: [
-                    _OrgItem('ccc', 'CCC', Icons.groups_rounded, () => _go(ref, AppTab.ccc)),
-                    _OrgItem('ciu', 'CIU', Icons.school_rounded, () => _go(ref, AppTab.ciu)),
-                    _OrgItem('kanodi', 'Kanodi', Icons.auto_awesome_rounded, () => _go(ref, AppTab.kanodi)),
-                    _OrgItem(null, 'CCA', Icons.public_rounded, () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca()),
-                        fullName: 'Conacce Chaplains Afrique', asset: 'assets/images/conacce_chaplains.png'),
-                  ],
-                ),
-              ),
-
-              // Musique et audio
-              const SectionTitle('Écouter'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(children: [
-                  Expanded(
-                    child: _Shortcut(
-                      icon: Icons.music_note_rounded,
-                      title: 'Louange et adoration',
-                      subtitle: 'Chants à écouter',
-                      colors: const [Color(0xFFF9CA22), Color(0xFFFA5304)],
-                      onTap: () => openSection(context, 'Musique', const WorshipScreen()),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _Shortcut(
-                      icon: Icons.headphones_rounded,
-                      title: 'Messages audio',
-                      subtitle: 'Enseignements',
-                      colors: const [Color(0xFF3B82F6), Color(0xFF0D2389)],
-                      onTap: () => openSection(context, 'Audio', const WorshipScreen.audio()),
-                    ),
-                  ),
-                ]),
-              ),
-
-              // Œuvres d'Or
-              if (works.isNotEmpty) ...[
-                SectionTitle('Œuvres d’Or', onSeeAll: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
-                SizedBox(
-                  height: 190,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    itemCount: works.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (context, i) => SizedBox(width: 110, child: WorkCover(work: works[i])),
-                  ),
-                ),
-              ],
-
-              // Contact et messagerie
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                child: NavyCard(
-                  onTap: () => _go(ref, AppTab.contact),
-                  child: Row(children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(13)),
-                      child: const Icon(Icons.forum_rounded, color: AppColors.navy),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Écrivez-nous', style: AppTheme.title(size: 14)),
-                        const SizedBox(height: 2),
-                        const Text('Prière, témoignage, question : nous lisons chaque message.', style: TextStyle(color: AppColors.mist, fontSize: 12)),
-                      ]),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-                  ]),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 26),
-                child: Text('© Conacce Afrique · Tous droits réservés', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 11)),
-              ),
-            ]),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 26),
+              child: Text(settings.text('footer', '© Conacce Afrique · Tous droits réservés'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+            ),
           ),
         ],
       ),
@@ -748,6 +779,44 @@ class _Placeholder extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.mist, fontSize: 13)),
       ),
+    );
+  }
+}
+
+/// « Nos rendez-vous » : les horaires des cultes réglés dans la régie. Celui du jour est mis en avant.
+class _Services extends StatelessWidget {
+  const _Services({required this.items});
+
+  final List<ServiceTime> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now().weekday;
+    return NavyCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Column(children: [
+        for (var i = 0; i < items.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: Color(0x14FFFFFF)))),
+            child: Row(children: [
+              SizedBox(
+                width: 92,
+                child: Text(items[i].day == today ? 'Aujourd’hui' : items[i].dayLabel,
+                    style: TextStyle(color: items[i].day == today ? AppColors.sunYellow : AppColors.mist, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+              Text(items[i].timeLabel, style: AppTheme.title(size: 14, weight: FontWeight.w800)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(items[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                  if (items[i].place != null && items[i].place!.trim().isNotEmpty)
+                    Text(items[i].place!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 11.5)),
+                ]),
+              ),
+            ]),
+          ),
+      ]),
     );
   }
 }

@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../core/analytics.dart';
 import '../core/device.dart';
 import '../core/theme/app_colors.dart';
+import '../core/theme/app_theme.dart';
 import '../core/widgets/brand.dart';
 import '../core/widgets/responsive.dart';
+import '../data/models.dart';
 import '../data/providers.dart';
 import 'home_screen.dart';
 import 'contact_screen.dart';
@@ -107,14 +112,27 @@ class AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<AppShell> {
   static const _pages = [HomeScreen(), LiveScreen(), RadioScreen(), SermonsScreen.cultes(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
 
+  Timer? _lockCheck;
+
   @override
   void initState() {
     super.initState();
     Analytics.visit();
+    // Verrouillage décidé dans la régie : vérifié chaque minute.
+    _lockCheck = Timer.periodic(const Duration(minutes: 1), (_) => ref.invalidate(settingsProvider));
+  }
+
+  @override
+  void dispose() {
+    _lockCheck?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final lock = ref.watch(settingsProvider).valueOrNull?.lock;
+    final offset = ref.watch(serverClockOffsetProvider).valueOrNull ?? Duration.zero;
+    if (lock != null && lock.activeAt(DateTime.now().add(offset))) return _LockScreen(lock: lock);
     final tab = ref.watch(currentTabProvider);
     final isLive = ref.watch(liveStreamProvider).valueOrNull?.canPlay ?? false;
     void select(int i) {
@@ -356,5 +374,46 @@ class ConacceWatermark extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+
+/// Écran affiché quand la régie a verrouillé l'appli.
+class _LockScreen extends StatelessWidget {
+  const _LockScreen({required this.lock});
+
+  final AppLock lock;
+
+  @override
+  Widget build(BuildContext context) {
+    final until = lock.until;
+    return Scaffold(
+      body: WaveBackground(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const AfriqueLogo(width: 220),
+                const SizedBox(height: 30),
+                const Icon(Icons.lock_clock_rounded, size: 42, color: AppColors.sunYellow),
+                const SizedBox(height: 14),
+                Text('Momentanément indisponible', textAlign: TextAlign.center, style: AppTheme.title(size: 22, weight: FontWeight.w800)),
+                if (lock.message != null && lock.message!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(lock.message!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.mist, fontSize: 15, height: 1.5)),
+                ],
+                if (until != null) ...[
+                  const SizedBox(height: 16),
+                  Text('Retour prévu le ${DateFormat("d MMMM 'à' HH:mm", 'fr_FR').format(until.toLocal())}',
+                      textAlign: TextAlign.center, style: const TextStyle(color: AppColors.sunYellow, fontWeight: FontWeight.w600)),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -743,6 +743,8 @@ const ytThumb = u => { const id = ytId(u); return id ? 'https://img.youtube.com/
 const isFb = u => /(facebook\.com|fb\.watch)/i.test(String(u || ''));
 // Drapeau émoji à partir du code pays (BJ › )
 const flag = c => (c && /^[A-Z]{2}$/.test(c)) ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
+const EVENT_KINDS = [['evenement', 'Événement'], ['annonce', 'Annonce']];
+const EVENT_ORGS = [['conacce', 'CCA (Conacce)'], ['ccc', 'CCC'], ['ciu', 'CIU'], ['kanodi', 'Kanodi']];
 const TARGETS = [['none', 'Rien (simple affiche)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['ccc', 'La page CCC'], ['ciu', 'La page CIU'], ['kanodi', 'La page Kanodi'], ['sermon', 'Une vidéo'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
 const TARGET_REF = { sermon: 'sermons', work: 'works' };
 const PLATFORMS = { android: 'Android', ios: 'iPhone', web: 'Site web', desktop: 'Ordinateur', tv: 'TV', autre: 'Autre' };
@@ -958,6 +960,28 @@ const ENT = {
       { k: 'is_published', label: 'Page visible dans l’appli', type: 'checkbox', def: true },
     ],
     validate: v => (v.accent && !/^#?[0-9a-fA-F]{6}$/.test(v.accent.trim())) ? 'La couleur doit ressembler à #F9CA22.' : null,
+  },
+  events: {
+    table: 'events', title: 'Agenda et annonces', one: 'un événement', icon: '',
+    intro: 'Les événements (conventions, séminaires, cultes spéciaux…) et les annonces. Dans l’appli, ils apparaissent sur l’accueil (partie « Agenda et annonces ») et dans la page de l’œuvre choisie. Un événement passé disparaît tout seul de l’appli le lendemain.',
+    select: '*', order: ['starts_at', false], empty: 'Aucun événement ni annonce. Ajoutez par exemple une convention ou un communiqué.',
+    name: r => r.title, img: r => r.image_url,
+    sub: r => [label(EVENT_KINDS, r.kind), label(EVENT_ORGS, r.org), r.starts_at && fmtDate(r.starts_at), r.place].filter(Boolean).join(' · '),
+    badges: r => [r.is_published ? ['Visible', 'green'] : ['Masqué'], r.starts_at && Date.parse(r.ends_at || r.starts_at) < Date.now() - 864e5 && ['Passé', 'red']].filter(Boolean),
+    fields: [
+      { k: 'kind', label: 'Type', type: 'select', opts: EVENT_KINDS, def: 'evenement', req: true },
+      { k: 'org', label: 'Œuvre', type: 'select', opts: EVENT_ORGS, def: 'conacce', req: true, help: 'L’événement apparaît sur l’accueil et dans la page de cette œuvre.' },
+      { k: 'title', label: 'Titre', type: 'text', req: true },
+      { k: 'starts_at', label: 'Date et heure', type: 'datetime', req: true, show: v => v.kind !== 'annonce' },
+      { k: 'starts_at', label: 'Date (facultatif)', type: 'datetime', show: v => v.kind === 'annonce' },
+      { k: 'ends_at', label: 'Fin (facultatif)', type: 'datetime', help: 'Pour un événement sur plusieurs jours.' },
+      { k: 'place', label: 'Lieu', type: 'text', help: 'Ex. : Palais des congrès, Cotonou.' },
+      { k: 'image_url', label: 'Affiche ou photo (facultatif)', type: 'image', help: 'Format paysage conseillé (1600 × 900).' },
+      { k: 'body', label: 'Description', type: 'textarea', rows: 6 },
+      { k: 'link_url', label: 'Lien (inscription, billetterie, vidéo…)', type: 'url' },
+      { k: 'is_published', label: 'Afficher dans l’appli', type: 'checkbox', def: true },
+    ],
+    validate: v => v.ends_at && v.starts_at && Date.parse(v.ends_at) < Date.parse(v.starts_at) ? 'La fin doit être après le début.' : null,
   },
 };
 
@@ -1590,14 +1614,18 @@ async function showWall() {
 }
 
 // ─── Messagerie (messages du monde entier) ───
-async function showInbox() {
-  const main = $('#main');
-  const { data, error } = await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(1000);
-  if (current !== 'inbox') return;
-  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Messagerie'),
-    h('p', { class: 'intro' }, 'Les messages envoyés depuis l’appli (page Contact), avec le pays de chaque personne.'))));
+async function showInbox(kind = 'contact') {
+  const main = $('#main'); const key = current; const prayer = kind === 'priere';
+  let q = sb.from('messages').select('*').order('created_at', { ascending: false }).limit(1000);
+  q = prayer ? q.eq('kind', 'priere') : q.neq('kind', 'priere');
+  let { data, error } = await q;
+  // Base pas encore mise à jour (v25) : tous les messages sont des messages de contact.
+  if (error && /kind/.test(error.message || '')) ({ data, error } = prayer ? { data: [], error: null } : await sb.from('messages').select('*').order('created_at', { ascending: false }).limit(1000));
+  if (current !== key) return;
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, prayer ? 'Sujets de prière' : 'Messagerie'),
+    h('p', { class: 'intro' }, prayer ? 'Les demandes de prière envoyées depuis la page Contact de l’appli. Elles sont privées : seule l’équipe de la régie les voit. Marquez-les « prié » puis supprimez-les quand elles ne sont plus utiles.' : 'Les messages envoyés depuis l’appli (page Contact), avec le pays de chaque personne.'))));
   if (error) return main.append(h('div', { class: 'empty bad' }, friendly(error)));
-  if (!data.length) return main.append(h('div', { class: 'empty' }, 'Aucun message pour le moment.'));
+  if (!data.length) return main.append(h('div', { class: 'empty' }, prayer ? 'Aucun sujet de prière reçu pour le moment.' : 'Aucun message pour le moment.'));
   const byCountry = {};
   for (const m of data) { const k = m.country_code || '??'; byCountry[k] = (byCountry[k] || 0) + 1; }
   main.append(h('div', { class: 'panel' }, h('h2', {}, 'Pays'),
@@ -1605,20 +1633,20 @@ async function showInbox() {
       h('span', { class: 'badge', style: 'font-size:14px;padding:6px 10px' }, flag(c) + ' ' + (data.find(m => (m.country_code || '??') === c).country_name || 'Inconnu') + ' · ' + n)))));
   const list = h('div', { class: 'list' });
   for (const m of data) {
-    const read = h('button', { class: 'btn small' }, m.is_read ? 'Marquer non lu' : 'Marquer lu');
+    const read = h('button', { class: 'btn small' }, prayer ? (m.is_read ? 'Remettre à prier' : '🙏 Marquer comme prié') : (m.is_read ? 'Marquer non lu' : 'Marquer lu'));
     const del = h('button', { class: 'btn small danger' }, 'Supprimer');
     const contact = [m.email && h('a', { href: 'mailto:' + m.email }, m.email), m.phone && h('a', { href: 'tel:' + m.phone.replace(/\s/g, '') }, m.phone)].filter(Boolean);
     const row = h('div', { class: 'item', style: 'grid-template-columns:52px 1fr auto' + (m.is_read ? ';opacity:.65' : '') },
       h('div', { class: 'thumb', style: 'font-size:30px;display:grid;place-items:center' }, flag(m.country_code)),
       h('div', {},
-        h('div', { class: 't' }, (m.is_read ? '' : 'Nouveau ·') + m.name + ' · ' + (m.country_name || 'Pays inconnu')),
+        h('div', { class: 't' }, (m.is_read ? (prayer ? 'Prié · ' : '') : 'Nouveau · ') + m.name + ' · ' + (m.country_name || 'Pays inconnu')),
         h('div', { class: 's' }, new Date(m.created_at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }), contact.length ? ' · ' : '', ...contact.flatMap((c, i) => i ? [' · ', c] : [c])),
         h('div', { style: 'white-space:pre-wrap;margin-top:6px' }, m.body)),
       h('div', { class: 'acts' }, read, del));
     read.addEventListener('click', async () => {
       const { error } = await sb.from('messages').update({ is_read: !m.is_read }).eq('id', m.id);
       if (error) return toast(friendly(error), true);
-      show('inbox');
+      show(key);
     });
     del.addEventListener('click', async () => {
       if (!confirm('Supprimer ce message ?')) return;
@@ -1629,6 +1657,177 @@ async function showInbox() {
     list.append(row);
   }
   main.append(list);
+}
+
+// ─── Accueil de l'appli à la carte ───
+// Les parties de l'accueil, dans l'ordre par défaut. Les clés sont lues par l'appli.
+const HOME_PARTS = [
+  ['banner', 'Bannière défilante', 'Les affiches du menu « Bannière défilante ».'],
+  ['une', 'À la une', 'Les vidéos choisies dans « À la une (accueil) ».'],
+  ['forts', 'Temps forts', 'Les vidéos de la catégorie « Temps forts ».'],
+  ['tv', 'En ce moment sur Conacce TV', 'Le programme en cours et le suivant.'],
+  ['radio', 'Radio Dunamis FM', 'La carte de la radio.'],
+  ['agenda', 'Agenda et annonces', 'Les prochains événements du menu « Agenda et annonces ».'],
+  ['rdv', 'Nos rendez-vous', 'Les horaires des cultes (menu « Textes et horaires »).'],
+  ['oeuvres', 'Nos œuvres', 'CCC, CIU, Kanodi et CCA.'],
+  ['ecouter', 'Écouter', 'Musique et audio.'],
+  ['works', 'Œuvres d’Or', 'Les livres et œuvres de l’homme de Dieu.'],
+  ['contact', 'Écrivez-nous', 'La carte qui ouvre la page Contact.'],
+];
+const homeLayout = saved => {
+  const list = Array.isArray(saved) ? saved.filter(x => x && HOME_PARTS.some(p => p[0] === x.k)) : [];
+  for (const [k] of HOME_PARTS) if (!list.some(x => x.k === k)) list.push({ k, on: true });
+  return list;
+};
+
+async function showHome() {
+  const main = $('#main');
+  const { data, error } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  if (current !== 'home') return;
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Organisation de l’accueil'),
+    h('p', { class: 'intro' }, 'Choisissez les parties de l’accueil de l’appli, leur ordre et leur titre. Les flèches montent ou descendent une partie ; la case l’affiche ou la masque. Laissez le titre vide pour garder le titre habituel.'))));
+  if (error) return main.append(h('div', { class: 'empty bad' }, friendly(error)));
+  if (data && !('home_layout' in data)) return main.append(h('div', { class: 'empty bad' }, 'Appliquez d’abord la mise à jour v25 de la base (fichier supabase/migration_v25_regie_complete.sql).'));
+  let L = homeLayout(data && data.home_layout);
+  const list = h('div', { class: 'list' });
+  const draw = () => {
+    list.textContent = '';
+    L.forEach((x, i) => {
+      const [, name, help] = HOME_PARTS.find(p => p[0] === x.k);
+      const on = h('input', { type: 'checkbox' }); on.checked = x.on !== false;
+      on.addEventListener('change', () => { x.on = on.checked; row.style.opacity = x.on ? 1 : .5; });
+      const title = h('input', { type: 'text', placeholder: name, maxlength: 60, style: 'width:100%' }); title.value = x.title || '';
+      title.addEventListener('input', () => { x.title = title.value.trim() || undefined; });
+      const mv = d => { const j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; draw(); };
+      const row = h('div', { class: 'item', style: 'grid-template-columns:auto 1fr auto;align-items:center' + (x.on === false ? ';opacity:.5' : '') },
+        h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:700;min-width:230px' }, on, (i + 1) + '. ' + name),
+        h('div', {}, x.k === 'banner' ? h('div', { class: 's' }, help) : title, x.k === 'banner' ? null : h('div', { class: 's' }, help)),
+        h('div', { class: 'acts' },
+          h('button', { class: 'btn small', title: 'Monter', disabled: i === 0, onclick: () => mv(-1) }, '↑'),
+          h('button', { class: 'btn small', title: 'Descendre', disabled: i === L.length - 1, onclick: () => mv(1) }, '↓')));
+      list.append(row);
+    });
+  };
+  draw();
+  const save = h('button', { class: 'btn primary' }, 'Enregistrer l’accueil');
+  save.addEventListener('click', async () => {
+    const clean = L.map(x => ({ k: x.k, on: x.on !== false, ...(x.title ? { title: x.title } : {}) }));
+    const { error } = await sb.from('app_settings').upsert({ id: 1, home_layout: clean });
+    if (error) return toast(friendly(error), true);
+    toast('Accueil enregistré : l’appli le prend au prochain lancement.');
+  });
+  const reset = h('button', { class: 'btn' }, 'Revenir à l’ordre d’origine');
+  reset.addEventListener('click', () => { L = homeLayout(null); draw(); toast('Ordre d’origine remis : cliquez sur « Enregistrer » pour l’appliquer.'); });
+  main.append(list, h('div', { style: 'display:flex;gap:10px;margin-top:16px' }, save, reset));
+}
+
+// ─── Textes de l'appli et horaires des cultes ───
+const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+const APP_TEXTS = [
+  { k: 'tv_offline', label: 'TV hors antenne : message', type: 'text', help: 'Par défaut : « Retrouvez vos programmes dans un instant ! »' },
+  { k: 'radio_offline', label: 'Radio éteinte : message', type: 'text', help: 'Par défaut : « La radio n’émet pas en ce moment. »' },
+  { k: 'contact_title', label: 'Accueil : titre de la carte « Écrivez-nous »', type: 'text' },
+  { k: 'contact_text', label: 'Accueil : texte de la carte « Écrivez-nous »', type: 'text' },
+  { k: 'contact_intro', label: 'Page Contact : texte d’introduction', type: 'textarea', rows: 3 },
+  { k: 'prayer_intro', label: 'Page Contact : texte pour les demandes de prière', type: 'textarea', rows: 3, help: 'Par défaut : « Confiez-nous votre sujet de prière : l’équipe priera pour vous. »' },
+  { k: 'footer', label: 'Bas de l’accueil : phrase', type: 'text', help: 'Par défaut : « © Conacce Afrique · Tous droits réservés ».' },
+];
+
+async function showTexts() {
+  const main = $('#main');
+  const { data, error } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  if (current !== 'texts') return;
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Textes et horaires'),
+    h('p', { class: 'intro' }, 'Les horaires des cultes (partie « Nos rendez-vous » de l’accueil) et les phrases de l’appli que vous pouvez changer vous-même. Un champ laissé vide garde le texte habituel.'))));
+  if (error) return main.append(h('div', { class: 'empty bad' }, friendly(error)));
+  if (data && !('services' in data)) return main.append(h('div', { class: 'empty bad' }, 'Appliquez d’abord la mise à jour v25 de la base (fichier supabase/migration_v25_regie_complete.sql).'));
+  // Horaires
+  let S = Array.isArray(data && data.services) ? data.services.map(x => ({ ...x })) : [];
+  const rows = h('div', {});
+  const drawS = () => {
+    rows.textContent = '';
+    if (!S.length) rows.append(h('div', { class: 'muted', style: 'padding:8px 0' }, 'Aucun horaire. Ex. : Dimanche 9 h 00 — Culte d’adoration.'));
+    S.forEach((x, i) => {
+      const day = h('select', {}, DAYS.map((d, k) => h('option', { value: k + 1 }, d))); day.value = x.day || 7;
+      day.addEventListener('change', () => (x.day = +day.value));
+      const time = h('input', { type: 'time', value: x.time || '09:00' }); time.addEventListener('change', () => (x.time = time.value));
+      const lab = h('input', { type: 'text', value: x.label || '', placeholder: 'Culte d’adoration', maxlength: 80, style: 'flex:1' }); lab.addEventListener('input', () => (x.label = lab.value));
+      const place = h('input', { type: 'text', value: x.place || '', placeholder: 'Lieu (facultatif)', maxlength: 80, style: 'flex:1' }); place.addEventListener('input', () => (x.place = place.value));
+      rows.append(h('div', { class: 'rank', style: 'align-items:center;flex-wrap:wrap' }, day, time, lab, place,
+        h('button', { class: 'btn small danger', onclick: () => { S.splice(i, 1); drawS(); } }, '✕')));
+      if (!x.day) x.day = +day.value; if (!x.time) x.time = time.value;
+    });
+  };
+  drawS();
+  const add = h('button', { class: 'btn small', onclick: () => { S.push({ day: 7, time: '09:00', label: '' }); drawS(); } }, '+ Ajouter un horaire');
+  // Textes
+  const T = { ...((data && data.app_texts) || {}) };
+  const textBox = h('div', {});
+  renderFields(APP_TEXTS, T, textBox);
+  const save = h('button', { class: 'btn primary' }, 'Enregistrer');
+  save.addEventListener('click', async () => {
+    const services = S.map(x => ({ day: +x.day || 7, time: x.time || '09:00', label: (x.label || '').trim(), place: (x.place || '').trim() || undefined })).filter(x => x.label);
+    if (S.some(x => !(x.label || '').trim())) return toast('Chaque horaire doit avoir un nom (ex. Culte d’adoration).', true);
+    services.sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+    const [texts] = collect(APP_TEXTS, T);
+    const app_texts = Object.fromEntries(Object.entries(texts).filter(([, v]) => v));
+    const { error } = await sb.from('app_settings').upsert({ id: 1, services, app_texts });
+    if (error) return toast(friendly(error), true);
+    S = services.map(x => ({ ...x })); drawS();
+    toast('Enregistré : l’appli le prend au prochain lancement.');
+  });
+  main.append(
+    h('div', { class: 'panel' }, h('h2', {}, 'Horaires des cultes'), rows, h('div', { style: 'margin-top:10px' }, add)),
+    h('div', { class: 'panel' }, h('h2', {}, 'Textes de l’appli'), textBox),
+    save);
+}
+
+// ─── Verrouillage de l'appli ───
+async function showLock() {
+  const main = $('#main');
+  const { data, error } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  if (current !== 'lock') return;
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Verrouillage de l’appli'),
+    h('p', { class: 'intro' }, 'Fermez l’appli chez tous les utilisateurs (maintenance, période de jeûne, préparation d’un événement…). Ils voient un écran « Momentanément indisponible » avec votre message. La régie reste ouverte.'))));
+  if (error) return main.append(h('div', { class: 'empty bad' }, friendly(error)));
+  if (data && !('app_lock' in data)) return main.append(h('div', { class: 'empty bad' }, 'Appliquez d’abord la mise à jour v25 de la base (fichier supabase/migration_v25_regie_complete.sql).'));
+  const L = { on: false, ...((data && data.app_lock) || {}) };
+  const now = Date.now();
+  const active = L.on && (!L.at || Date.parse(L.at) <= now) && (!L.until || Date.parse(L.until) > now);
+  const planned = L.on && L.at && Date.parse(L.at) > now;
+  const state = h('div', { class: 'panel', style: 'border-left:4px solid ' + (active ? '#ff5a6e' : planned ? '#F9CA22' : '#3ecf8e') },
+    h('h2', {}, active ? '🔒 L’appli est VERROUILLÉE chez les utilisateurs' : planned ? '⏳ Verrouillage programmé le ' + fmtDate(L.at) : '✅ L’appli est ouverte à tous.'),
+    active && L.until ? h('p', {}, 'Réouverture automatique le ' + fmtDate(L.until) + '.') : null,
+    (active || planned) && L.msg ? h('p', { style: 'white-space:pre-wrap' }, 'Message : ' + L.msg) : null,
+    L.by ? h('p', { class: 'muted' }, 'Dernier réglage par ' + L.by + (L.set_at ? ' le ' + fmtDate(L.set_at) : '') + '.') : null);
+  const msg = h('textarea', { rows: 3, placeholder: 'Ex. : L’appli fait peau neuve. Rendez-vous dimanche pour le culte en direct !', style: 'width:100%' }); msg.value = L.msg || '';
+  const at = h('input', { type: 'datetime-local' }); at.value = L.at && Date.parse(L.at) > now ? toLocal(L.at) : '';
+  const until = h('input', { type: 'datetime-local' }); until.value = L.until ? toLocal(L.until) : '';
+  const save = async (on, atIso, untilIso, done) => {
+    const v = { on, msg: msg.value.trim() || null, at: atIso || null, until: untilIso || null, by: myName || (me && me.email) || null, set_at: new Date().toISOString() };
+    const { error } = await sb.from('app_settings').upsert({ id: 1, app_lock: v });
+    if (error) return toast(friendly(error), true);
+    toast(done); show('lock');
+  };
+  const field = (lab, ctl, help) => h('div', { class: 'fld' }, h('label', {}, lab), ctl, help ? h('div', { class: 'help' }, help) : null);
+  main.append(state, h('div', { class: 'panel' }, h('h2', {}, 'Verrouiller'),
+    field('Message pour les utilisateurs', msg),
+    field('Verrouiller le (date et heure, facultatif)', at, 'Vide : le verrouillage commence dès que vous cliquez.'),
+    field('Rouvrir automatiquement le (facultatif)', until),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px' },
+      h('button', { class: 'btn danger', onclick: () => {
+        const u = fromLocal(until.value);
+        if (u && Date.parse(u) <= Date.now()) return toast('La date de réouverture doit être dans le futur.', true);
+        if (!confirm('Tous les utilisateurs verront l’écran « Momentanément indisponible » dans la minute. Verrouiller maintenant ?')) return;
+        save(true, null, u, 'Appli verrouillée chez les utilisateurs.');
+      } }, '🔒 Verrouiller maintenant'),
+      h('button', { class: 'btn', onclick: () => {
+        const a = fromLocal(at.value), u = fromLocal(until.value);
+        if (!a || Date.parse(a) <= Date.now()) return toast('Choisissez une date de verrouillage dans le futur.', true);
+        if (u && Date.parse(u) <= Date.parse(a)) return toast('La réouverture doit être après le verrouillage.', true);
+        save(true, a, u, 'Verrouillage programmé.');
+      } }, '⏳ Programmer le verrouillage'),
+      (active || planned) ? h('button', { class: 'btn primary', onclick: () => save(false, null, null, 'Appli déverrouillée : elle est de nouveau ouverte à tous.') }, '🔓 Rouvrir l’appli maintenant') : null)));
 }
 
 // ─── Équipe ───
@@ -4213,10 +4412,10 @@ async function showTeam() {
 const NAV = [
   ['dash', 'Général', 'Tableau de bord'],
   ['live', 'Diffusion', 'TV en direct'], ['regie', '', 'Régie TV (programmation)'], ['radio', '', 'Radio Dunamis FM'],
-  ['orgs', 'Pages de l’appli', 'Pages CCC · CIU · Kanodi'], ['banners', '', 'Bannière défilante (accueil)'], ['featured', '', 'À la une (accueil)'],
+  ['home', 'Pages de l’appli', 'Organisation de l’accueil'], ['banners', '', 'Bannière défilante (accueil)'], ['featured', '', 'À la une (accueil)'], ['events', '', 'Agenda et annonces'], ['orgs', '', 'Pages CCC · CIU · Kanodi'],
   ['sermons', 'Contenus', 'Vidéos (CCC, CIU, Kanodi, CCA, cultes)'], ['gallery', '', 'Galerie photo'], ['worship', '', 'Musique'], ['audio', '', 'Audio'], ['works', '', 'Œuvres d’Or'],
-  ['wall', 'Échanges', 'Commentaires'], ['inbox', '', 'Messagerie (contact)'],
-  ['settings', 'Paramètres', 'Réglages'], ['team', '', 'Équipe et sauvegarde'],
+  ['wall', 'Échanges', 'Commentaires'], ['inbox', '', 'Messagerie (contact)'], ['prayers', '', 'Sujets de prière'],
+  ['settings', 'Paramètres', 'Réglages et liens'], ['texts', '', 'Textes et horaires'], ['lock', '', 'Verrouillage de l’appli'], ['team', '', 'Équipe et sauvegarde'],
 ];
 let current = null, me = null;
 
@@ -4230,7 +4429,7 @@ function show(key, arg) {
   const main = $('#main'); main.textContent = ''; window.scrollTo(0, 0);
   const app = $('.app'); if (app) app.classList.toggle('studio', key === 'regie' || key === 'team');
   if (ENT[key]) return showList(key);
-  ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, comments: showComments, inbox: showInbox, radio: showRadio, settings: showSettings, team: showTeam })[key](arg);
+  ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, comments: showComments, inbox: () => showInbox('contact'), prayers: () => showInbox('priere'), radio: showRadio, settings: showSettings, team: showTeam, home: showHome, texts: showTexts, lock: showLock })[key](arg);
 }
 
 function shell(user) {

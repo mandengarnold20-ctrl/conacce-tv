@@ -7,6 +7,7 @@ import '../core/media/audio_player_service.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/brand.dart';
+import '../data/models.dart';
 import '../data/providers.dart';
 
 /// Radio Dunamis FM : cercle de lumière, égaliseur, lecture en arrière-plan.
@@ -54,7 +55,7 @@ class RadioScreen extends ConsumerWidget {
           Text(radio?.name ?? 'Radio Dunamis FM', style: AppTheme.title(size: 21, weight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text(
-            onAir ? [radio?.currentShow, radio?.host].whereType<String>().join(' · ') : 'La radio n’émet pas en ce moment.',
+            onAir ? [radio?.currentShow, radio?.host].whereType<String>().join(' · ') : (ref.watch(settingsProvider).valueOrNull ?? const AppSettings()).text('radio_offline', 'La radio n’émet pas en ce moment.'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.mist, fontSize: 13),
           ),

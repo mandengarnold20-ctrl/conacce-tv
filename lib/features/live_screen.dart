@@ -707,7 +707,13 @@ class _Offline extends StatelessWidget {
           child: Column(children: [
             const LogoShine(width: 260, radius: 6),
             const SizedBox(height: 24),
-            Text('Retrouvez vos programmes dans un instant !', style: AppTheme.title(size: 17, weight: FontWeight.w600), textAlign: TextAlign.center),
+            Consumer(
+              builder: (context, ref, _) => Text(
+                (ref.watch(settingsProvider).valueOrNull ?? const AppSettings()).text('tv_offline', 'Retrouvez vos programmes dans un instant !'),
+                style: AppTheme.title(size: 17, weight: FontWeight.w600),
+                textAlign: TextAlign.center,
+              ),
+            ),
             if ((live?.nextLiveInfo ?? '').trim().isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
