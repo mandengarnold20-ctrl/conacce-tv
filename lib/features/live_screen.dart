@@ -483,7 +483,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                     // Jour spécial en cours (Noël, Pâques, congrès…) : son nom sous la TV.
                     for (final d in specialDays.where((d) => d.covers(now.toUtc())).take(1)) ...[
                       const SizedBox(height: 4),
-                      Text('★ ${d.name}', style: const TextStyle(color: AppColors.sunYellow, fontSize: 13, fontWeight: FontWeight.w700)),
+                      Text(d.name, style: const TextStyle(color: AppColors.sunYellow, fontSize: 13, fontWeight: FontWeight.w700)),
                     ],
                     if (l.messageTitle != null) ...[
                       const SizedBox(height: 4),

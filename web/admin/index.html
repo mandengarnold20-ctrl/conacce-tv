@@ -1807,7 +1807,7 @@ async function showInbox(kind = 'contact') {
       h('span', { class: 'badge', style: 'font-size:14px;padding:6px 10px' }, flag(c) + ' ' + (data.find(m => (m.country_code || '??') === c).country_name || 'Inconnu') + ' · ' + n)))));
   const list = h('div', { class: 'list' });
   for (const m of data) {
-    const read = h('button', { class: 'btn small' }, prayer ? (m.is_read ? 'Remettre à prier' : '🙏 Marquer comme prié') : (m.is_read ? 'Marquer non lu' : 'Marquer lu'));
+    const read = h('button', { class: 'btn small' }, prayer ? (m.is_read ? 'Remettre à prier' : 'Marquer comme prié') : (m.is_read ? 'Marquer non lu' : 'Marquer lu'));
     const del = h('button', { class: 'btn small danger' }, 'Supprimer');
     const contact = [m.email && h('a', { href: 'mailto:' + m.email }, m.email), m.phone && h('a', { href: 'tel:' + m.phone.replace(/\s/g, '') }, m.phone)].filter(Boolean);
     const row = h('div', { class: 'item', style: 'grid-template-columns:52px 1fr auto' + (m.is_read ? ';opacity:.65' : '') },
@@ -2000,7 +2000,7 @@ async function showBanners() {
         x.ends_at ? h('span', {}, 'jusqu’au ' + fmtDate(x.ends_at)) : null,
         x.wide_url ? h('span', { class: 'bn-wide', style: `background-image:url("${x.wide_url}")`, title: 'Version large 1800 × 500' }) : h('span', { class: 'muted' }, 'Pas de version large')),
       h('div', { class: 'bn-acts' },
-        h('button', { class: 'btn small primary', onclick: () => openForm('banners', x) }, TV ? '✎ Lien et dates' : (x.title || x.subtitle ? '✎ Textes, bouton et lien' : '✎ Lien, textes et dates')),
+        h('button', { class: 'btn small primary', onclick: () => openForm('banners', x) }, TV ? 'Lien et dates' : (x.title || x.subtitle ? 'Textes, bouton et lien' : 'Lien, textes et dates')),
         TV ? null : wideBtn,
         x.wide_url ? h('button', { class: 'btn small ghost', onclick: async () => { const { error } = await sb.from('home_banners').update({ wide_url: null }).eq('id', x.id); if (error) return toast(friendly(error), true); toast('Version large retirée.'); show('banners'); } }, 'Retirer la version large') : null,
         h('button', { class: 'btn small', onclick: async () => { const { error } = await sb.from('home_banners').update({ is_active: !x.is_active }).eq('id', x.id); if (error) return toast(friendly(error), true); toast(x.is_active ? 'Bannière masquée.' : 'Bannière visible.'); show('banners'); } }, x.is_active ? 'Masquer' : 'Afficher'),
@@ -2165,7 +2165,7 @@ async function showLock() {
   const active = L.on && (!L.at || Date.parse(L.at) <= now) && (!L.until || Date.parse(L.until) > now);
   const planned = L.on && L.at && Date.parse(L.at) > now;
   const state = h('div', { class: 'panel', style: 'border-left:4px solid ' + (active ? '#ff5a6e' : planned ? '#F9CA22' : '#3ecf8e') },
-    h('h2', {}, active ? '🔒 L’appli est VERROUILLÉE chez les utilisateurs' : planned ? '⏳ Verrouillage programmé le ' + fmtDate(L.at) : '✅ L’appli est ouverte à tous.'),
+    h('h2', {}, active ? 'L’appli est VERROUILLÉE chez les utilisateurs' : planned ? 'Verrouillage programmé le ' + fmtDate(L.at) : 'L’appli est ouverte à tous.'),
     active && L.until ? h('p', {}, 'Réouverture automatique le ' + fmtDate(L.until) + '.') : null,
     (active || planned) && L.msg ? h('p', { style: 'white-space:pre-wrap' }, 'Message : ' + L.msg) : null,
     L.by ? h('p', { class: 'muted' }, 'Dernier réglage par ' + L.by + (L.set_at ? ' le ' + fmtDate(L.set_at) : '') + '.') : null);
@@ -2189,14 +2189,14 @@ async function showLock() {
         if (u && Date.parse(u) <= Date.now()) return toast('La date de réouverture doit être dans le futur.', true);
         if (!confirm('Tous les utilisateurs verront l’écran « Momentanément indisponible » dans la minute. Verrouiller maintenant ?')) return;
         save(true, null, u, 'Appli verrouillée chez les utilisateurs.');
-      } }, '🔒 Verrouiller maintenant'),
+      } }, 'Verrouiller maintenant'),
       h('button', { class: 'btn', onclick: () => {
         const a = fromLocal(at.value), u = fromLocal(until.value);
         if (!a || Date.parse(a) <= Date.now()) return toast('Choisissez une date de verrouillage dans le futur.', true);
         if (u && Date.parse(u) <= Date.parse(a)) return toast('La réouverture doit être après le verrouillage.', true);
         save(true, a, u, 'Verrouillage programmé.');
-      } }, '⏳ Programmer le verrouillage'),
-      (active || planned) ? h('button', { class: 'btn primary', onclick: () => save(false, null, null, 'Appli déverrouillée : elle est de nouveau ouverte à tous.') }, '🔓 Rouvrir l’appli maintenant') : null)));
+      } }, 'Programmer le verrouillage'),
+      (active || planned) ? h('button', { class: 'btn primary', onclick: () => save(false, null, null, 'Appli déverrouillée : elle est de nouveau ouverte à tous.') }, 'Rouvrir l’appli maintenant') : null)));
 }
 
 // ─── Équipe ───
@@ -2512,10 +2512,10 @@ async function showRegie() {
   const nowLine = h('div', { class: 'tl-now hidden' }, h('span', {}, 'MAINTENANT'));
   const gridSec = h('section', { class: 'st-card', id: 'grille', 'aria-label': 'Grille' },
     h('div', { class: 'st-card-head' }, gridTitle, h('span', { class: 'rg-small' }, can.program ? 'Glissez une vidéo de la liste sur la grille ; glissez un rendez-vous pour changer son heure.' : 'Touchez un bloc pour le voir dans l’aperçu.'), h('span', { class: 'grow' }),
-      can.program ? h('button', { class: 'btn small', onclick: () => libraryBox() }, '📚 Bibliothèque') : null,
-      can.program ? h('button', { class: 'btn small', onclick: () => chartsBox() }, '🏆 Classements') : null,
+      can.program ? h('button', { class: 'btn small', onclick: () => libraryBox() }, 'Bibliothèque') : null,
+      can.program ? h('button', { class: 'btn small', onclick: () => chartsBox() }, 'Classements') : null,
       can.program ? h('button', { class: 'btn small', onclick: () => templatesBox() }, 'Modèles de journées') : null,
-      can.program ? h('button', { class: 'btn small', onclick: () => specialBox() }, '★ Jours spéciaux') : null, dayTabs),
+      can.program ? h('button', { class: 'btn small', onclick: () => specialBox() }, 'Jours spéciaux') : null, dayTabs),
     h('div', { class: 'tl-scroll' }, h('div', { class: 'tl' }, ticks, h('div', { class: 'tl-wrap' }, lane, nowLine))),
     h('div', { class: 'tl-legend' },
       h('span', {}, h('i', { class: 'sun' }), 'Rendez-vous (plan de la semaine)'),
@@ -3059,7 +3059,7 @@ async function showRegie() {
       tip.classList.toggle('bad', !inside);
       tip.textContent = inside
         ? 'Sur l’écran Antenne : glissez le logo pour le déplacer, tirez le petit carré jaune pour l’agrandir ou le réduire. Gardez-le à l’intérieur du cadre pointillé (zone de sécurité).'
-        : '⚠ Le logo sort de la zone de sécurité : il risque d’être coupé sur certains téléviseurs et téléphones. Ramenez-le à l’intérieur du cadre pointillé.';
+        : 'Le logo sort de la zone de sécurité : il risque d’être coupé sur certains téléviseurs et téléphones. Ramenez-le à l’intérieur du cadre pointillé.';
     }
   }
   function lgStart(e, resize) {
@@ -3314,12 +3314,12 @@ async function showRegie() {
     const s0 = dayStart(R.day);
     const spOf = i => (R.specials || []).find(d => { const m = dayStart(i) + DAY_MS / 2; return m >= Date.parse(d.starts_at) && m < Date.parse(d.ends_at); });
     const spToday = spOf(R.day);
-    gridTitle.textContent = 'Grille du ' + new Date(s0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (spToday ? ` · ★ ${spToday.name}` : '');
+    gridTitle.textContent = 'Grille du ' + new Date(s0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (spToday ? ` · ${spToday.name}` : '');
     dayTabs.textContent = '';
     RG_DAYS.forEach((d, i) => {
       const n = dayItems(i).length;
       dayTabs.append(h('button', { role: 'tab', 'aria-selected': i === R.day ? 'true' : 'false', class: i === R.day ? 'on' : '', onclick: () => { R.day = i; R.timeEdited = false; draw(); } },
-        (spOf(i) ? '★ ' : '') + d + (n ? ` · ${n}` : ''), h('small', {}, spOf(i) ? spOf(i).name : i === dayIdx(now()) ? 'aujourd’hui' : new Date(dayStart(i)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))));
+         + d + (n ? ` · ${n}` : ''), h('small', {}, spOf(i) ? spOf(i).name : i === dayIdx(now()) ? 'aujourd’hui' : new Date(dayStart(i)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))));
     });
     lane.textContent = '';
     for (const b of dayBlocks(R.day)) {
@@ -3480,7 +3480,7 @@ async function showRegie() {
     const repl = h('input', { type: 'checkbox', checked: true });
     const list = h('div', { class: 'tp-list' });
     const m = h('div', { class: 'modal', onclick: e => e.target === m && m.remove() }, h('div', { class: 'tp' },
-      h('h2', {}, '★ Jours spéciaux'),
+      h('h2', {}, 'Jours spéciaux'),
       h('div', { class: 'rg-small' }, 'Préparez à l’avance une journée particulière. Ce jour-là, elle passe automatiquement à la place de la grille habituelle, chez tous les spectateurs (même ceux qui regardent sans internet, si l’appli a eu le temps de se mettre à jour).'),
       can.program ? h('div', { class: 'tp-sec' },
         h('b', {}, 'Nouveau jour spécial'),
@@ -3503,7 +3503,7 @@ async function showRegie() {
             try { await insertProgram({ ...rest, position: 0, start_at: new Date(s0 + minute * 60000).toISOString(), repeat_daily: false, repeat_weekly: false, special_day_id: row.id }); n++; }
             catch (e) { toast(friendly(e), true); break; }
           }
-          toast(`★ « ${name} » prévu le ${new Date(s0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${tpl ? ` · ${n} rendez-vous placés` : ''}.`);
+          toast(`« ${name} » prévu le ${new Date(s0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${tpl ? ` · ${n} rendez-vous placés` : ''}.`);
           m.remove(); reload();
         } }, 'Prévoir ce jour spécial'))) : null,
       h('div', { class: 'tp-sec' }, h('b', {}, 'Jours spéciaux prévus'), list),
@@ -3514,7 +3514,7 @@ async function showRegie() {
       const n = R.programs.filter(p => p.special_day_id === d.id).length;
       const past = Date.parse(d.ends_at) <= now(), live = Date.parse(d.starts_at) <= now() && !past;
       list.append(h('div', { class: 'tp-item' },
-        h('span', { class: 't' }, h('b', {}, `★ ${d.name}`), h('small', {},
+        h('span', { class: 't' }, h('b', {}, `${d.name}`), h('small', {},
           `${new Date(Date.parse(d.starts_at)).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${n} rendez-vous · ${d.replace_regular !== false ? 'remplace la grille habituelle' : 's’ajoute à la grille habituelle'}${live ? ' · EN COURS' : past ? ' · passé' : ''}`)),
         can.program ? h('button', { class: 'btn small ghost', 'aria-label': 'Supprimer le jour spécial ' + d.name, onclick: async () => {
           if (!(await confirmBox(`Supprimer le jour spécial « ${d.name} » et ses ${n} rendez-vous ? La grille habituelle reprendra ce jour-là.`, 'Supprimer', true))) return;
@@ -3605,10 +3605,10 @@ async function showRegie() {
         ['Aperçu', () => setPreview(p)],
         can.program ? ['Heure', () => editTime(r, p, it)] : null,
         can.program && p.kind !== 'habillage' ? [pubLabel(p), () => adBreaksBox(p), '', 'Coupures publicitaires dans ce programme'] : null,
-        can.program ? [p.is_priority ? '★ Prioritaire' : '☆ Prioritaire', () => setPriority(p, !p.is_priority), p.is_priority ? 'pri' : '', p.is_priority ? 'Retirer la priorité' : 'Rendre prioritaire : passe à son heure exacte même si un autre rendez-vous est prévu'] : null,
+        can.program ? [p.is_priority ? 'Prioritaire : oui' : 'Prioritaire : non', () => setPriority(p, !p.is_priority), p.is_priority ? 'pri' : '', p.is_priority ? 'Retirer la priorité' : 'Rendre prioritaire : passe à son heure exacte même si un autre rendez-vous est prévu'] : null,
         can.program ? ['Modifier', () => openForm('tv', p)] : null,
         can.program ? ['Retirer', () => removeOne(p), 'x'] : null,
-      ], (p.chart_rank ? `🏆 n° ${p.chart_rank} · ` : '') + (p.repeat_daily ? 'chaque jour' : p.repeat_weekly ? 'chaque semaine' : 'une fois') + (p.is_priority ? ' · ★ prioritaire' : ''), it.at);
+      ], (p.chart_rank ? `n° ${p.chart_rank} · ` : '') + (p.repeat_daily ? 'chaque jour' : p.repeat_weekly ? 'chaque semaine' : 'une fois') + (p.is_priority ? ' · prioritaire' : ''), it.at);
       W.rows.append(r);
     }
     drawGrid();
@@ -3664,8 +3664,8 @@ async function showRegie() {
     let stop = null;
     if (p.source === 'file' && streamUrl(p.video_url)) stop = attachHls(v, streamUrl(p.video_url));
     const vidBox = p.source === 'file' ? v : h('div', { class: 'rg-small' }, 'Vidéo YouTube : tapez l’heure de chaque coupure (h:mm:ss) dans la liste.');
-    const cutBtn = h('button', { class: 'btn primary', onclick: () => addBreak(v.currentTime || 0) }, '✂ Couper ici');
-    v.addEventListener('timeupdate', () => { cutBtn.textContent = `✂ Couper ici (${tmOf(v.currentTime || 0)})`; });
+    const cutBtn = h('button', { class: 'btn primary', onclick: () => addBreak(v.currentTime || 0) }, 'Couper ici');
+    v.addEventListener('timeupdate', () => { cutBtn.textContent = `Couper ici (${tmOf(v.currentTime || 0)})`; });
     const list = h('div', { style: 'display:grid;gap:10px' });
     const total = h('div', { class: 'rg-small' });
     const frame = h('div', { class: 'ab-frame' });
@@ -3863,14 +3863,14 @@ async function showRegie() {
     const byRank = new Map(); for (const p of ps.filter(p => p.chart_rank)) { const k = p.chart_id + ':' + p.chart_rank; if (!byRank.has(k)) byRank.set(k, p); }
     ps = [...byRank.values()].sort((a, b) => b.chart_rank - a.chart_rank);
     if (!ps.length) return;
-    toast('🎙 Préparation de la voix… (la première fois, le chargement peut prendre 1 à 2 minutes)');
+    toast('Préparation de la voix… (la première fois, le chargement peut prendre 1 à 2 minutes)');
     let tts;
     try { tts = await loadTts(); }
-    catch (e) { return toast('La voix n’a pas pu se charger. Vérifiez la connexion internet, puis cliquez sur « 🎙 Refaire les annonces » dans Classements.', true); }
+    catch (e) { return toast('La voix n’a pas pu se charger. Vérifiez la connexion internet, puis cliquez sur « Refaire les annonces » dans Classements.', true); }
     let ok = 0;
     for (const p of ps) {
       try {
-        toast(`🎙 Annonce du n° ${p.chart_rank} (${ok + 1}/${ps.length})…`);
+        toast(`Annonce du n° ${p.chart_rank} (${ok + 1}/${ps.length})…`);
         const wav = await polishVoice(await tts.predict({ text: voiceText(p), voiceId: VOICE_ID }));
         const url = await upload('media', new File([wav], `annonce-classement-${p.chart_rank}.wav`, { type: 'audio/wav' }), () => {});
         const { error } = await sb.from('tv_programs').update({ voice_url: url }).eq('chart_id', p.chart_id).eq('chart_rank', p.chart_rank);
@@ -3878,7 +3878,7 @@ async function showRegie() {
         p.voice_url = url; ok++;
       } catch (e) { toast(`Annonce du n° ${p.chart_rank} : ${e.message || e}`, true); }
     }
-    toast(ok === ps.length ? `🎙 ${ok} annonces prêtes : elles passeront ${VOICE_AT} s après le début de chaque clip, chez tout le monde au même moment.` : `🎙 ${ok}/${ps.length} annonces prêtes. Relancez « 🎙 Refaire les annonces » pour les autres.`, ok !== ps.length);
+    toast(ok === ps.length ? `${ok} annonces prêtes : elles passeront ${VOICE_AT} s après le début de chaque clip, chez tout le monde au même moment.` : `${ok}/${ps.length} annonces prêtes. Relancez « Refaire les annonces » pour les autres.`, ok !== ps.length);
     reload();
   }
   // Écouter les annonces d'un classement à la suite (dans la régie uniquement).
@@ -3927,7 +3927,7 @@ async function showRegie() {
     const ins = ps.map(p => { const [a, sg] = bandNames(p); return [h('input', { type: 'text', value: a, placeholder: 'Artiste', maxlength: 60 }), h('input', { type: 'text', value: sg, placeholder: 'Titre de la chanson', maxlength: 80 })]; });
     const m = h('div', { class: 'modal', onclick: e => e.target === m && m.remove() },
       h('div', { class: 'ab-wrap' },
-        h('h2', {}, '✏️ Noms affichés sur les bandes'),
+        h('h2', {}, 'Noms affichés sur les bandes'),
         h('div', { class: 'rg-small' }, 'Ces noms apparaissent sur les bandes et sont lus par la voix. Les changements s’affichent tout de suite à l’antenne.'),
         h('div', { class: 'ch-rows' }, ...ps.map((p, i) => h('div', { class: 'ch-row' }, h('b', {}, 'N° ' + p.chart_rank), h('div', { style: 'grid-template-columns:1fr 1fr' }, ins[i][0], ins[i][1])))),
         h('div', { class: 'row' },
@@ -3999,7 +3999,7 @@ async function showRegie() {
     }
     const m = h('div', { class: 'modal', onclick: e => e.target === m && m.remove() },
       h('div', { class: 'ab-wrap' },
-        h('h2', {}, '🏆 Classements'),
+        h('h2', {}, 'Classements'),
         h('div', { class: 'rg-small' }, 'Choisissez les musiques déjà sur la plateforme et leur numéro. Le classement passe du dernier au premier, à l’heure choisie, et chaque clip affiche son numéro à côté des bandes.'),
         h('div', { class: 'tp-sec' }, h('b', {}, 'Nouveau classement'),
           h('div', { class: 'row' }, titleIn),
@@ -4007,7 +4007,7 @@ async function showRegie() {
           h('div', { class: 'row' }, dateIn), timesBox,
           h('label', { class: 'row' }, weekly, h('span', {}, 'Repasser chaque semaine, même jour, même heure')),
           h('label', { class: 'row' }, pri, h('span', {}, 'Prioritaire : passe à cette heure même si un autre rendez-vous est prévu')),
-          h('label', { class: 'row' }, voiceCb, h('span', {}, '🎙 Voix de l’animatrice : annonce de chaque position, 2 s après le début du clip (voix gratuite, fabriquée ici)')),
+          h('label', { class: 'row' }, voiceCb, h('span', {}, 'Voix de l’animatrice : annonce de chaque position, 2 s après le début du clip (voix gratuite, fabriquée ici)')),
           dispBox(),
           rows, info,
           h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: save }, 'Programmer le classement'))),
@@ -4037,7 +4037,7 @@ async function showRegie() {
           }
         }
       } catch (e) { await sb.from('tv_programs').delete().eq('chart_id', cid); return toast(friendly(e), true); }
-      toast(`🏆 « ${title} » (Top ${size}) programmé ${new Date(starts[0]).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${starts.map(t => hm(t)).join(', ')}.`);
+      toast(`« ${title} » (Top ${size}) programmé ${new Date(starts[0]).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${starts.map(t => hm(t)).join(', ')}.`);
       m.remove();
       if (voiceCb.checked) {
         const { data } = await sb.from('tv_programs').select('*').eq('chart_id', cid);
@@ -4056,14 +4056,14 @@ async function showRegie() {
       const one = new Map(); for (const x of ps) if (!one.has(x.chart_rank)) one.set(x.chart_rank, x);
       const uniq = [...one.values()];
       list.append(h('div', { class: 'tp-item' },
-        h('span', { class: 't' }, h('b', {}, `🏆 ${f.chart_title || 'Classement'} · Top ${f.chart_size || ps.length}`),
-          h('small', {}, `${f.repeat_weekly ? 'Chaque ' + new Date(st).toLocaleDateString('fr-FR', { weekday: 'long' }) : new Date(st).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${hours} · n° 1 : ${top ? (top.artist || top.title) : '—'} · 🎙 ${uniq.filter(x => x.voice_url).length}/${uniq.length} annonces`)),
+        h('span', { class: 't' }, h('b', {}, `${f.chart_title || 'Classement'} · Top ${f.chart_size || ps.length}`),
+          h('small', {}, `${f.repeat_weekly ? 'Chaque ' + new Date(st).toLocaleDateString('fr-FR', { weekday: 'long' }) : new Date(st).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${hours} · n° 1 : ${top ? (top.artist || top.title) : '—'} · ${uniq.filter(x => x.voice_url).length}/${uniq.length} annonces`)),
         h('button', { class: 'btn small ghost', title: 'Écouter les annonces à la suite', 'aria-label': 'Écouter les annonces', onclick: () => listenVoices(uniq) }, '▶'),
-        h('button', { class: 'btn small ghost', title: 'Modifier les noms affichés sur les bandes', onclick: () => { m.remove(); chartNamesBox(uniq); } }, '✏️ Noms'),
+        h('button', { class: 'btn small ghost', title: 'Modifier les noms affichés sur les bandes', onclick: () => { m.remove(); chartNamesBox(uniq); } }, 'Noms'),
         h('button', { class: 'btn small ghost', onclick: async () => {
           if (ps.some(x => x.voice_url) && !(await confirmBox('Refaire toutes les annonces vocales de ce classement ?', 'Refaire'))) return;
           m.remove(); genVoices(ps);
-        } }, '🎙 Refaire les annonces'),
+        } }, 'Refaire les annonces'),
         h('button', { class: 'btn small ghost', 'aria-label': 'Supprimer ce classement', onclick: async () => {
           if (!(await confirmBox(`Supprimer le classement « ${f.chart_title || 'Classement'} » (${ps.length} clips programmés, passages à ${hours}) ?`, 'Supprimer', true))) return;
           const { error } = await sb.from('tv_programs').delete().eq('chart_id', cid);
@@ -4076,7 +4076,7 @@ async function showRegie() {
   async function setPriority(p, on) {
     const { error } = await sb.from('tv_programs').update({ is_priority: on }).eq('id', p.id);
     if (error) return toast(friendly(error), true);
-    toast(on ? `★ « ${p.title} » est prioritaire : il passe à son heure exacte, même si un autre rendez-vous est prévu.` : `« ${p.title} » n’est plus prioritaire.`);
+    toast(on ? `« ${p.title} » est prioritaire : il passe à son heure exacte, même si un autre rendez-vous est prévu.` : `« ${p.title} » n’est plus prioritaire.`);
     reload();
   }
   // ── Heure exacte de passage pour une vidéo de la playlist ──
@@ -4203,7 +4203,7 @@ async function showRegie() {
     const { data, error } = await sb.rpc('tv_control', { action });
     if (error) return toast(friendly(error), true);
     R.channel = Array.isArray(data) ? data[0] : data;
-    toast({ play: 'La chaîne est à l’antenne.', pause: 'Chaîne en pause : « Nous revenons dans un instant ».', stop: 'Chaîne arrêtée.', restart: 'La playlist reprend au premier programme.', loop_on: '« Lire en boucle » coché : la playlist recommence sans fin.', loop_off: '« Lire en boucle » décoché : après ce tour, écran d’attente jusqu’au prochain rendez-vous.', clear: 'Programmation retirée. Les programmes sont dans 📚 Bibliothèque.' }[action]);
+    toast({ play: 'La chaîne est à l’antenne.', pause: 'Chaîne en pause : « Nous revenons dans un instant ».', stop: 'Chaîne arrêtée.', restart: 'La playlist reprend au premier programme.', loop_on: '« Lire en boucle » coché : la playlist recommence sans fin.', loop_off: '« Lire en boucle » décoché : après ce tour, écran d’attente jusqu’au prochain rendez-vous.', clear: 'Programmation retirée. Les programmes sont dans Bibliothèque.' }[action]);
     if (action === 'clear') await reload(); else draw();
   }
   async function restartLoop() {
@@ -4211,7 +4211,7 @@ async function showRegie() {
   }
   async function clearAll() {
     if (!R.programs.length) return toast('La programmation est déjà vide.');
-    if (await confirmBox(`Retirer toute la programmation (${R.programs.length} programme${R.programs.length > 1 ? 's' : ''}, playlist et plan de la semaine) ? Les spectateurs voient l’écran d’attente jusqu’à ce que vous ajoutiez de nouveaux programmes. Les programmes restent dans 📚 Bibliothèque (les classements et jours spéciaux sont effacés).`, 'Tout retirer', true)) control('clear');
+    if (await confirmBox(`Retirer toute la programmation (${R.programs.length} programme${R.programs.length > 1 ? 's' : ''}, playlist et plan de la semaine) ? Les spectateurs voient l’écran d’attente jusqu’à ce que vous ajoutiez de nouveaux programmes. Les programmes restent dans Bibliothèque (les classements et jours spéciaux sont effacés).`, 'Tout retirer', true)) control('clear');
   }
   async function removeOne(p) {
     // Copie d'un classement ou d'un jour spécial : effacée. Sinon le programme part dans la Bibliothèque.
@@ -4220,10 +4220,10 @@ async function showRegie() {
       : await sb.from('tv_programs').update({ is_active: false, archived_at: new Date().toISOString() }).eq('id', p.id);
     if (error) return toast(friendly(error), true);
     if (R.prev && R.prev.id === p.id) setPreview(null);
-    toast(copy ? '« ' + p.title + ' » retiré de la programmation.' : '« ' + p.title + ' » retiré de la diffusion. Il reste dans 📚 Bibliothèque, prêt à repasser.');
+    toast(copy ? '« ' + p.title + ' » retiré de la programmation.' : '« ' + p.title + ' » retiré de la diffusion. Il reste dans Bibliothèque, prêt à repasser.');
     reload();
   }
-  // ── 📚 Bibliothèque : tous les programmes déjà envoyés, réutilisables sans les renvoyer ──
+  // ── Bibliothèque : tous les programmes déjà envoyés, réutilisables sans les renvoyer ──
   function libraryBox() {
     let q = '';
     const list = h('div', { style: 'display:grid;gap:6px;max-height:58vh;overflow-y:auto;padding-right:4px' });
@@ -4262,7 +4262,7 @@ async function showRegie() {
     }
     const m = h('div', { class: 'modal', onclick: e => e.target === m && m.remove() },
       h('div', { class: 'ab-wrap' },
-        h('h2', {}, '📚 Bibliothèque'),
+        h('h2', {}, 'Bibliothèque'),
         h('div', { class: 'rg-small' }, 'Tous vos programmes déjà envoyés. « Retirer » dans la playlist les met ici sans rien perdre (titre, artiste, pubs, réglages). Remettez-les en diffusion à tout moment, sans renvoyer la vidéo. La suppression définitive se fait seulement ici.'),
         search, list,
         h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => m.remove() }, 'Fermer'))));

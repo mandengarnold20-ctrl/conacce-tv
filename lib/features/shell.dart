@@ -169,7 +169,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       (const Icon(Icons.smart_display_rounded), 'Vidéos'),
       (const Icon(Icons.groups_rounded), 'CCC'),
       (const Icon(Icons.school_rounded), 'CIU'),
-      (const Icon(Icons.auto_awesome_rounded), 'Kanodi'),
+      (const Icon(Icons.volunteer_activism_rounded), 'Kanodi'),
       (const Icon(Icons.mail_rounded), 'Contact'),
     ];
     // Filigrane du logo CONACCE Chaplains : seulement sur les pages qui parlent de la Conacce.
