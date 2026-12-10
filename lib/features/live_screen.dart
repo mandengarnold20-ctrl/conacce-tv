@@ -27,6 +27,7 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import '../data/branding.dart';
 import '../data/tv_schedule.dart';
+import 'banner_carousel.dart';
 import 'comments_screen.dart';
 import 'home_screen.dart' show openSection;
 import 'live_chat.dart';
@@ -544,6 +545,32 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                     ]),
                   ]),
                 ),
+                // Annonces en images de la page TV (régie : « Bannière défilante », onglet Page TV)
+                Consumer(builder: (context, ref, _) {
+                  final ads = ref.watch(tvBannersProvider).valueOrNull ?? const <HomeBanner>[];
+                  if (ads.isEmpty) return const SizedBox.shrink();
+                  final fx = (ref.watch(settingsProvider).valueOrNull ?? const AppSettings()).tvBannerFx;
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: BannerCarousel(
+                        fx: fx,
+                        showText: false,
+                        slides: [
+                          for (final b in ads)
+                            BannerSlide(
+                              image: b.imageUrl,
+                              wide: b.wideUrl,
+                              onTap: b.targetType == 'url' && b.targetUrl != null
+                                  ? () => launchUrl(Uri.parse(b.targetUrl!), mode: LaunchMode.externalApplication)
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
                 const Padding(padding: EdgeInsets.fromLTRB(20, 18, 20, 0), child: WelcomeSlogan()),
                 const LiveCommentsFeed(),
                 const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 0), child: LiveComposer()),

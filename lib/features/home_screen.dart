@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -12,6 +13,7 @@ import '../core/widgets/responsive.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import '../data/tv_schedule.dart';
+import 'banner_carousel.dart';
 import 'events.dart';
 import 'org_screen.dart';
 import 'sermons_screen.dart';
@@ -57,6 +59,14 @@ class HomeScreen extends ConsumerWidget {
         _go(ref, AppTab.ciu);
       case 'kanodi':
         _go(ref, AppTab.kanodi);
+      case 'videos':
+        _go(ref, AppTab.videos);
+      case 'contact':
+        _go(ref, AppTab.contact);
+      case 'agenda':
+        openSection(context, 'Agenda et annonces', const EventsScreen());
+      case 'music':
+        openSection(context, 'Musique', const WorshipScreen());
       case 'sermon':
         final s = b.targetId == null ? null : await sermonById(b.targetId!);
         if (s != null && context.mounted) openSermon(context, s);
@@ -70,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final banners = ref.watch(bannersProvider).valueOrNull ?? const <HomeBanner>[];
+    final banners = ref.watch(homeBannersProvider).valueOrNull ?? const <HomeBanner>[];
     final featured = ref.watch(featuredVideosProvider);
     final works = ref.watch(worksProvider).valueOrNull ?? const <Work>[];
     final width = MediaQuery.sizeOf(context).width;
@@ -78,10 +88,22 @@ class HomeScreen extends ConsumerWidget {
     // Bannière défilante : les affiches de la régie (l'image porte son texte, comme sur me tv).
     // Sans affiche, les vidéos « À la une » prennent la place.
     final slides = banners.isNotEmpty
-        ? <_Slide>[for (final b in banners) _Slide(image: b.imageUrl, title: '', onTap: () => _openBanner(context, ref, b))]
-        : <_Slide>[
+        ? <BannerSlide>[
+            for (final b in banners)
+              BannerSlide(
+                image: b.imageUrl,
+                wide: b.wideUrl,
+                side: b.side,
+                tint: BannerSlide.parseTint(b.tint),
+                title: b.title,
+                subtitle: b.subtitle,
+                cta: b.ctaLabel,
+                onTap: () => _openBanner(context, ref, b),
+              ),
+          ]
+        : <BannerSlide>[
             for (final s in featured.valueOrNull ?? const <Sermon>[])
-              _Slide(image: s.coverUrl, title: s.title, subtitle: s.speaker, play: true, onTap: () => openSermon(context, s)),
+              BannerSlide(image: s.coverUrl, title: s.title, subtitle: s.speaker, play: true, onTap: () => openSermon(context, s)),
           ];
     // « À la une » : les vidéos choisies dans la régie (sinon les plus récentes) ; « Temps forts » : la catégorie du même nom.
     final une = (featured.valueOrNull ?? const <Sermon>[]).where((v) => v.category != SermonCategory.tempsForts).toList();
@@ -228,6 +250,31 @@ class HomeScreen extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    Widget hero() => slides.isNotEmpty
+        ? BannerCarousel(slides: slides, fx: settings.bannerFx)
+        : featured.isLoading
+            ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
+            : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les bannières de l’accueil apparaîtront ici.'));
+    final heroFirst = parts.isNotEmpty && parts.first.key == 'banner';
+    final header = _WhiteTop(
+      child: MaxWidth(
+        maxWidth: 1000,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            LogoShine(asset: 'assets/images/conacce_afrique.png', width: width < 380 ? 158 : 184),
+            const Spacer(),
+            const Padding(padding: EdgeInsets.only(top: 6), child: _Clock(dark: true)),
+            IconButton(
+              tooltip: 'Contact et messagerie',
+              onPressed: () => _go(ref, AppTab.contact),
+              icon: const Icon(Icons.mail_rounded, color: AppColors.navy),
+            ),
+          ]),
+        ),
+      ),
+    );
+
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(bannersProvider);
@@ -243,39 +290,21 @@ class HomeScreen extends ConsumerWidget {
         await ref.read(featuredVideosProvider.future).catchError((_) => <Sermon>[]);
       },
       child: ListView(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 12, bottom: 120),
+        padding: const EdgeInsets.only(bottom: 120),
         children: [
-          MaxWidth(
-            maxWidth: 1000,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // En-tête : logo Conacce Afrique, heure, contact
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(children: [
-                  AfriqueLogo(width: width < 380 ? 150 : 172),
-                  const Spacer(),
-                  const _Clock(),
-                  IconButton(
-                    tooltip: 'Contact et messagerie',
-                    onPressed: () => _go(ref, AppTab.contact),
-                    icon: const Icon(Icons.mail_outline_rounded, color: Colors.white),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 14),
-            ]),
-          ),
+          // En-tête blanc à la courbe (comme une couverture de magazine) ; la bannière glisse dessous.
+          if (heroFirst)
+            Stack(children: [
+              Padding(padding: EdgeInsets.only(top: _WhiteTop.heightOf(context) - 44), child: hero()),
+              header,
+            ])
+          else
+            header,
 
           // Les parties de l'accueil, dans l'ordre choisi dans la régie (« Organisation de l'accueil »).
-          for (var k = 0; k < parts.length; k++)
+          for (var k = heroFirst ? 1 : 0; k < parts.length; k++)
             if (!(parts[k].key == 'radio' && k > 0 && parts[k - 1].key == 'tv' && width >= 760))
-              parts[k].key == 'banner'
-                  ? (slides.isNotEmpty
-                      ? _HeroCarousel(slides: slides)
-                      : featured.isLoading
-                          ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
-                          : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les affiches de l’accueil apparaîtront ici.')))
-                  : MaxWidth(maxWidth: 1000, child: part(parts[k], k + 1 < parts.length ? parts[k + 1] : null)),
+              parts[k].key == 'banner' ? hero() : MaxWidth(maxWidth: 1000, child: part(parts[k], k + 1 < parts.length ? parts[k + 1] : null)),
 
           MaxWidth(
             maxWidth: 1000,
@@ -292,7 +321,9 @@ class HomeScreen extends ConsumerWidget {
 
 /// L'heure, discrète, en haut de l'accueil.
 class _Clock extends StatefulWidget {
-  const _Clock();
+  const _Clock({this.dark = false});
+
+  final bool dark;
 
   @override
   State<_Clock> createState() => _ClockState();
@@ -314,146 +345,55 @@ class _ClockState extends State<_Clock> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Text(DateFormat('HH:mm', 'fr_FR').format(DateTime.now()), style: AppTheme.title(size: 15, weight: FontWeight.w600, color: AppColors.mist));
+  Widget build(BuildContext context) => Text(DateFormat('HH:mm', 'fr_FR').format(DateTime.now()),
+      style: AppTheme.title(size: 15, weight: FontWeight.w700, color: widget.dark ? AppColors.navy : AppColors.mist));
 }
 
-class _Slide {
-  const _Slide({required this.image, required this.title, required this.onTap, this.subtitle, this.tag, this.play = false});
+/// En-tête blanc de l'accueil : son bord bas est une grande courbe qui plonge dans le bleu,
+/// comme le blanc d'une couverture de magazine. Il passe sous la barre d'état.
+class _WhiteTop extends StatelessWidget {
+  const _WhiteTop({required this.child});
 
-  final String? image;
-  final String title;
-  final String? subtitle;
-  final String? tag;
-  final bool play;
-  final VoidCallback onTap;
-}
+  final Widget child;
 
-/// Grand écran de l'accueil : les images se fondent l'une dans l'autre toutes les 6 s,
-/// avec un zoom lent ; on peut aussi glisser au doigt ou toucher les points.
-class _HeroCarousel extends StatefulWidget {
-  const _HeroCarousel({required this.slides});
-
-  final List<_Slide> slides;
-
-  @override
-  State<_HeroCarousel> createState() => _HeroCarouselState();
-}
-
-class _HeroCarouselState extends State<_HeroCarousel> with SingleTickerProviderStateMixin {
-  late final AnimationController _zoom = AnimationController(vsync: this, duration: const Duration(seconds: 7))..forward();
-  Timer? _timer;
-  int _i = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _restart();
-  }
-
-  void _restart() {
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 6), (_) => _show(_i + 1));
-  }
-
-  void _show(int i) {
-    final n = widget.slides.length;
-    if (!mounted || n < 2) return;
-    setState(() => _i = (i % n + n) % n);
-    _zoom.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _zoom.dispose();
-    super.dispose();
-  }
+  /// Hauteur totale de l'en-tête (barre d'état comprise).
+  static double heightOf(BuildContext context) => MediaQuery.paddingOf(context).top + 124;
 
   @override
   Widget build(BuildContext context) {
-    final n = widget.slides.length;
-    final i = _i.clamp(0, n - 1);
-    final s = widget.slides[i];
-    final wide = MediaQuery.sizeOf(context).width >= 760;
-    final hasText = s.title.isNotEmpty;
-    // D'un bord à l'autre, sans marge ni coins arrondis ; les points sont posés sur l'image.
-    return GestureDetector(
-      onTap: s.onTap,
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v.abs() < 120) return;
-        _show(_i + (v < 0 ? 1 : -1));
-        _restart();
-      },
-      child: AspectRatio(
-        aspectRatio: wide ? 18 / 5 : 16 / 9,
-        child: ClipRect(
-          child: Stack(fit: StackFit.expand, children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 900),
-              child: AnimatedBuilder(
-                key: ValueKey(i),
-                animation: _zoom,
-                builder: (_, child) => Transform.scale(scale: 1 + .06 * Curves.easeOut.transform(_zoom.value), child: child),
-                child: NetCover(url: s.image, radius: 0),
-              ),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: hasText ? const [Color(0x00080F43), Color(0x00080F43), Color(0xE6080F43)] : const [Color(0x00080F43), Color(0x00080F43), Color(0x66080F43)],
-                  stops: const [0, .55, 1],
-                ),
-              ),
-            ),
-            if (s.play)
-              const Center(
-                child: CircleAvatar(radius: 26, backgroundColor: AppColors.live, child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 30)),
-              ),
-            if (hasText)
-              Positioned(
-                left: 18,
-                right: 18,
-                bottom: n > 1 ? 30 : 16,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  child: Column(key: ValueKey(i), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: wide ? 24 : 18, weight: FontWeight.w800)),
-                    if (s.subtitle != null && s.subtitle!.isNotEmpty)
-                      Text(s.subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12.5)),
-                  ]),
-                ),
-              ),
-            if (n > 1)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 10,
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (var k = 0; k < n; k++)
-                    GestureDetector(
-                      onTap: () {
-                        _show(k);
-                        _restart();
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: k == i ? 18 : 7,
-                        height: 7,
-                        decoration: BoxDecoration(color: k == i ? Colors.white : const Color(0x88FFFFFF), borderRadius: BorderRadius.circular(4)),
-                      ),
-                    ),
-                ]),
-              ),
-          ]),
+    final top = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+      child: ClipPath(
+        clipper: _CurveClipper(),
+        child: Container(
+          height: heightOf(context),
+          color: Colors.white,
+          padding: EdgeInsets.only(top: top + 12),
+          alignment: Alignment.topCenter,
+          child: child,
         ),
       ),
     );
   }
+}
+
+class _CurveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) {
+    final w = s.width, h = s.height;
+    // À gauche le blanc descend bas (sous le logo) ; il remonte en une longue courbe vers la droite.
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h * .64)
+      ..cubicTo(w * .80, h * .70, w * .62, h * .74, w * .46, h * .85)
+      ..cubicTo(w * .32, h * .95, w * .16, h * 1.0, 0, h * .98)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_CurveClipper old) => false;
 }
 
 /// Ligne de grandes vignettes (comme « À la une » sur me tv) : image 16:9, bouton lecture, titre en capitales.

@@ -428,6 +428,34 @@
   .tm-backups { display: grid; gap: 6px; }
   .tm-bk { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #0A1030; }
   .tm-bk > span { flex: 1; } .tm-bk b { display: block; font-size: 13px; } .tm-bk small { color: #B9C3EE; font-size: 12px; }
+
+  /* Bannières (comme me tv) */
+  .bn-tabs { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+  .bn-tabs button, .bn-seg button { font: inherit; font-size: 13px; font-weight: 600; color: var(--mist); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .bn-tabs button.on, .bn-seg button.on { background: #F9CA22; color: #0B1463; border-color: #F9CA22; }
+  .bn-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 0; }
+  .bn-l { min-width: 90px; font-weight: 700; color: #fff; }
+  .bn-chk { display: inline-flex; align-items: center; gap: 8px; color: var(--mist); font-size: 14px; margin-left: 6px; }
+  .bn-add { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+  .bn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .bn-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; display: grid; gap: 10px; cursor: grab; transition: transform .2s, opacity .2s; }
+  .bn-card.drag { opacity: .45; transform: scale(.98); }
+  .bn-im { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0D1A5A center / cover no-repeat; --fc: 7,11,34; }
+  .bn-im::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
+  .bn-im.r::before { background: linear-gradient(270deg, rgba(var(--fc),.96) 0%, rgba(var(--fc),.78) 40%, rgba(var(--fc),0) 74%), linear-gradient(180deg, rgba(var(--fc),0) 60%, rgba(var(--fc),.55) 82%, rgba(7,11,34,.92) 100%); }
+  .bn-im.l::before { background: linear-gradient(90deg, rgba(var(--fc),.96) 0%, rgba(var(--fc),.78) 40%, rgba(var(--fc),0) 74%), linear-gradient(180deg, rgba(var(--fc),0) 60%, rgba(var(--fc),.55) 82%, rgba(7,11,34,.92) 100%); }
+  .bn-txt { position: absolute; top: 9%; bottom: 13%; width: 52%; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .bn-im.r .bn-txt { right: 2.5%; } .bn-im.l .bn-txt { left: 5%; }
+  .bn-t { font-weight: 800; font-size: 19px; line-height: 1.08; text-shadow: 0 2px 14px rgba(0,0,0,.45); }
+  .bn-t u { text-decoration: none; color: #FFD24A; background: linear-gradient(transparent 82%, #FFC400 82%, #FFC400 94%, transparent 94%); }
+  .bn-s { font-size: 12px; opacity: .9; line-height: 1.3; }
+  .bn-b { align-self: flex-start; background: #F2120F; color: #fff; font-weight: 700; font-size: 12px; padding: 6px 12px; border-radius: 8px; }
+  .bn-n { position: absolute; top: 8px; left: 8px; z-index: 2; width: 26px; height: 26px; border-radius: 50%; background: #F9CA22; color: #0B1463; font-weight: 800; display: grid; place-items: center; font-size: 13px; }
+  .bn-off { position: absolute; top: 8px; right: 8px; z-index: 2; background: rgba(0,0,0,.65); padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+  .bn-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--mist); }
+  .bn-wide { width: 90px; height: 25px; border-radius: 4px; background: center / cover no-repeat; border: 1px solid var(--line); }
+  .bn-acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .modal { position: fixed; inset: 0; background: rgba(5,0,10,.7); z-index: 60; display: grid; place-items: center; padding: 16px; }
   .modal > div { width: min(560px, 100%); background: #0E1436; border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 12px; }
   .modal .row { display: flex; gap: 8px; justify-content: flex-end; }
@@ -745,7 +773,8 @@ const isFb = u => /(facebook\.com|fb\.watch)/i.test(String(u || ''));
 const flag = c => (c && /^[A-Z]{2}$/.test(c)) ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
 const EVENT_KINDS = [['evenement', 'Événement'], ['annonce', 'Annonce']];
 const EVENT_ORGS = [['conacce', 'CCA (Conacce)'], ['ccc', 'CCC'], ['ciu', 'CIU'], ['kanodi', 'Kanodi']];
-const TARGETS = [['none', 'Rien (simple affiche)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['ccc', 'La page CCC'], ['ciu', 'La page CIU'], ['kanodi', 'La page Kanodi'], ['sermon', 'Une vidéo'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
+const TARGETS = [['none', 'Rien (simple affiche)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['videos', 'L’onglet Vidéos'], ['ccc', 'La page CCC'], ['ciu', 'La page CIU'], ['kanodi', 'La page Kanodi'], ['agenda', 'L’agenda et les annonces'], ['music', 'La musique'], ['contact', 'La page Contact'], ['sermon', 'Une vidéo précise'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
+const BN_SIDES = [['right', 'Fondu + textes à droite'], ['left', 'Fondu + textes à gauche'], ['none', 'Juste la bannière']];
 const TARGET_REF = { sermon: 'sermons', work: 'works' };
 const PLATFORMS = { android: 'Android', ios: 'iPhone', web: 'Site web', desktop: 'Ordinateur', tv: 'TV', autre: 'Autre' };
 
@@ -911,24 +940,31 @@ const ENT = {
     ],
   },
   banners: {
-    table: 'home_banners', title: 'Bannière défilante (accueil)', one: 'une affiche', icon: '',
-    intro: 'Les images qui défilent en boucle en haut de l’accueil, d’un bord à l’autre de l’écran : annonces, campagnes, nouveaux cultes… Format 16:9 (1600 × 900 conseillé), avec le texte écrit directement sur l’image, comme sur me tv.',
-    select: '*', order: ['sort_order', true], empty: 'Aucune affiche pour le moment.',
-    name: r => r.title, img: r => r.image_url,
-    sub: r => ['Ouvre : ' + label(TARGETS, r.target_type), r.ends_at && 'jusqu’au ' + fmtDate(r.ends_at)].filter(Boolean).join(' · '),
-    badges: r => [r.is_active ? ['Visible', 'green'] : ['Masquée']],
+    table: 'home_banners', title: 'Bannières', one: 'une bannière', icon: '',
+    intro: '', select: '*', order: ['sort_order', true], empty: 'Aucune bannière.',
+    name: r => r.title || 'Bannière', img: r => r.image_url,
+    sub: r => 'Ouvre : ' + label(TARGETS, r.target_type), badges: r => [r.is_active ? ['Visible', 'green'] : ['Masquée']],
     fields: [
-      { k: 'image_url', label: 'Image (format paysage)', type: 'image', req: true, help: '1600 × 900 conseillé.' },
-      { k: 'title', label: 'Titre', type: 'text', req: true },
-      { k: 'subtitle', label: 'Sous-titre', type: 'text' },
-      { k: 'target_type', label: 'Quand on touche l’affiche, ouvrir…', type: 'select', opts: TARGETS, def: 'none' },
+      { k: 'image_url', label: 'Image (1600 × 900)', type: 'image', req: true, help: 'Paysage 16:9. Placez le sujet (personne, produit) du côté opposé au fondu.' },
+      { k: 'side', label: 'Affichage', type: 'select', opts: BN_SIDES, def: 'right', req: true, help: 'Un fondu de la couleur de l’image couvre un côté pour accueillir vos textes.' },
+      { k: 'title', label: 'Titre (peu de mots)', type: 'text', show: v => v.side !== 'none', help: 'Le dernier mot est souligné d’un trait jaune qui se dessine ; ou entourez un mot d’*étoiles*. Balises : [b]gras[/b] [i]italique[/i] [maj]MAJ[/maj] [c=#F9CA22]couleur[/c].' },
+      { k: 'subtitle', label: 'Phrase sous le titre', type: 'text', show: v => v.side !== 'none' },
+      { k: 'cta_label', label: 'Texte du bouton rouge (facultatif)', type: 'text', show: v => v.side !== 'none', help: 'Ex. : Regarder, S’inscrire, En savoir plus.' },
+      { k: 'target_type', label: 'Quand on touche la bannière, ouvrir…', type: 'select', opts: TARGETS, def: 'none' },
       { k: 'target_id', label: 'Choix', type: 'target', show: v => !!TARGET_REF[v.target_type], req: true },
       { k: 'target_url', label: 'Lien internet', type: 'url', show: v => v.target_type === 'url', req: true },
+      { k: 'wide_url', label: 'Version large pour ordinateur et TV (1800 × 500, facultatif)', type: 'image', help: 'Sans elle, l’ordinateur recadre la bannière au milieu.' },
       { k: 'is_active', label: 'Afficher dans l’appli', type: 'checkbox', def: true },
-      { k: 'sort_order', label: 'Ordre (le plus petit en premier)', type: 'number', def: 0 },
       { k: 'starts_at', label: 'Afficher à partir du (facultatif)', type: 'datetime' },
       { k: 'ends_at', label: 'Retirer automatiquement le (facultatif)', type: 'datetime' },
     ],
+    // Couleur du fondu recalculée à chaque enregistrement (image ou côté changés).
+    check: async (payload, row) => {
+      const img = payload.image_url || (row && row.image_url);
+      if (payload.side && payload.side !== 'none' && img) payload.tint = await bannerTint(img, payload.side);
+      return null;
+    },
+    validate: v => v.side !== 'none' && !(v.title || '').trim() && !(v.subtitle || '').trim() && !(v.cta_label || '').trim() ? 'Avec un fondu, écrivez au moins un titre, une phrase ou un bouton (sinon choisissez « Juste la bannière »).' : null,
   },
   orgs: {
     table: 'org_pages', title: 'Pages CCC · CIU · Kanodi', one: 'une page', icon: '',
@@ -1659,10 +1695,200 @@ async function showInbox(kind = 'contact') {
   main.append(list);
 }
 
+// ─── Bannières, comme sur me tv ───
+// Zone « home » : haut de l'accueil (fondu coloré, titre souligné, bouton) ; zone « tv » : annonces de la page TV (images seules).
+const BN = { zone: 'home', tints: {} };
+const BN_ANIMS = [['fade', 'Fondu'], ['slide', 'Glissement'], ['up', 'Vers le haut'], ['zoom', 'Zoom'], ['wipe', 'Volet'], ['blur', 'Flou'], ['flip', 'Pivot 3D'], ['random', 'Au hasard']];
+
+// Couleur du fondu : la teinte dominante du côté des textes, assombrie (même calcul que me tv).
+function bannerTint(url, side) {
+  const k = url + '|' + side; if (BN.tints[k]) return Promise.resolve(BN.tints[k]);
+  return new Promise(ok => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const W = 48, H = 27, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+        const d = g.getImageData(side === 'left' ? 0 : W / 2, 0, W / 2, H).data, B = {};
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+          const sat = mx ? (mx - mn) / mx : 0, w = (mx < 25 || mn > 235 ? 0.3 : 1) * (1 + sat * 2);
+          const key = (r >> 5) + ',' + (gg >> 5) + ',' + (b >> 5), o = B[key] || (B[key] = [0, 0, 0, 0]);
+          o[0] += r * w; o[1] += gg * w; o[2] += b * w; o[3] += w;
+        }
+        const best = Object.values(B).sort((a, b) => b[3] - a[3])[0];
+        let [r, gg, b] = [best[0] / best[3], best[1] / best[3], best[2] / best[3]].map(x => x / 255);
+        const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dd = mx - mn;
+        let hh = 0; const s = dd ? dd / (1 - Math.abs(2 * l - 1)) : 0;
+        if (dd) hh = mx === r ? ((gg - b) / dd) % 6 : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4;
+        const L = Math.min(l, 0.2), S = Math.min(s, 0.8), C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((hh % 2) - 1)), m = L - C / 2;
+        const seg = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][((Math.floor(hh) % 6) + 6) % 6];
+        ok((BN.tints[k] = seg.map(v => Math.round((v + m) * 255)).join(',')));
+      } catch (e) { ok('7,11,34'); }
+    };
+    im.onerror = () => ok('7,11,34'); im.src = url;
+  });
+}
+
+// Aperçu du titre : mêmes balises que dans l'appli ; le mot souligné est en jaune.
+function bnPreview(raw, underline) {
+  const E = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let t = E(raw || '');
+  let hasU = /\*[^*]+\*/.test(t);
+  t = t.replace(/\*([^*]+)\*/g, '<u>$1</u>')
+    .replace(/\[b\]/g, '<b>').replace(/\[\/b\]/g, '</b>').replace(/\[i\]/g, '<i>').replace(/\[\/i\]/g, '</i>')
+    .replace(/\[maj\]/g, '<span style="text-transform:uppercase">').replace(/\[min\]/g, '<span style="text-transform:lowercase">').replace(/\[\/(maj|min)\]/g, '</span>')
+    .replace(/\[c=(#[0-9a-fA-F]{3,8})\]/g, '<span style="color:$1">').replace(/\[\/c\]/g, '</span>');
+  if (underline && !hasU) t = t.replace(/([\p{L}\p{N}’'-]+)([^\p{L}\p{N}<>]*)$/u, '<u>$1</u>$2');
+  return t;
+}
+
+// Recadrage au centre puis envoi (WebP si possible)
+async function bnCrop(file, W, H) {
+  const bmp = await createImageBitmap(file);
+  const r = Math.max(W / bmp.width, H / bmp.height), sw = W / r, sh = H / r;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  cv.getContext('2d').drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, 0, 0, W, H);
+  let blob = await new Promise(res => cv.toBlob(res, 'image/webp', 0.86));
+  let ext = 'webp';
+  if (!blob || blob.type !== 'image/webp') { blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.88)); ext = 'jpg'; }
+  return { file: new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type }), small: bmp.width < W * .5 };
+}
+
+function bnPickFiles(multiple, cb) {
+  const f = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: multiple ? true : null, class: 'hidden' });
+  f.addEventListener('change', () => { const files = [...f.files]; f.remove(); if (files.length) cb(files); });
+  document.body.append(f); f.click();
+}
+
+async function showBanners() {
+  const main = $('#main'); const key = current; const TV = BN.zone === 'tv';
+  const [{ data, error }, st] = await Promise.all([
+    sb.from('home_banners').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
+    sb.from('app_settings').select('*').eq('id', 1).maybeSingle(),
+  ]);
+  if (current !== key) return;
+  main.textContent = '';
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Bannières'),
+    h('p', { class: 'intro' }, TV
+      ? 'Annonces de la page TV : juste des images, sans texte ni fondu. Elles défilent sous le lecteur, au-dessus des commentaires. Format 1600 × 900 (16:9) ; une autre taille est recadrée au centre. Avec une seule annonce elle reste fixe ; à partir de deux, elles défilent.'
+      : 'Le haut de l’accueil de l’appli, d’un bord à l’autre de l’écran. Format 1600 × 900 (16:9) ; une autre taille est recadrée au centre. Pour chaque bannière, choisissez « Juste la bannière » (votre visuel déjà prêt) ou un fondu de la couleur de l’image, d’un côté, avec un titre souligné, une phrase et un bouton.'))));
+  if (error) return main.append(h('div', { class: 'empty bad' }, friendly(error)));
+  const rows = data || [];
+  if (rows.length && !('zone' in rows[0]) || (st.data && !('banner_fx' in st.data))) return main.append(h('div', { class: 'empty bad' }, 'Appliquez d’abord la mise à jour v26 de la base (fichier supabase/migration_v26_bannieres.sql).'));
+  const B = rows.filter(x => (x.zone || 'home') === BN.zone);
+
+  // Onglets : Accueil / Page TV
+  const tabs = h('div', { class: 'bn-tabs' }, [['home', 'Accueil de l’appli'], ['tv', 'Annonces de la page TV']].map(([z, l]) =>
+    h('button', { class: BN.zone === z ? 'on' : '', onclick: () => { BN.zone = z; show('banners'); } }, l + ' (' + rows.filter(x => (x.zone || 'home') === z).length + ')')));
+
+  // Animation et rythme
+  const fxKey = TV ? 'tv_banner_fx' : 'banner_fx';
+  const FX = { anim: TV ? 'slide' : 'fade', interval: TV ? 5 : 6, kenburns: !TV, ...((st.data && st.data[fxKey]) || {}) };
+  const saveFx = async (patch, msg) => {
+    Object.assign(FX, patch);
+    const { error } = await sb.from('app_settings').upsert({ id: 1, [fxKey]: FX });
+    if (error) return toast(friendly(error), true);
+    toast(msg); show('banners');
+  };
+  const seg = (list, cur, on) => h('div', { class: 'bn-seg' }, list.map(([k, l]) => h('button', { class: String(cur) === String(k) ? 'on' : '', onclick: () => on(k, l) }, l)));
+  const kb = h('input', { type: 'checkbox' }); kb.checked = FX.kenburns !== false;
+  kb.addEventListener('change', () => saveFx({ kenburns: kb.checked }, kb.checked ? 'Zoom doux activé.' : 'Zoom doux désactivé.'));
+  const fx = h('div', { class: 'panel bn-fx' },
+    h('div', { class: 'bn-row' }, h('span', { class: 'bn-l' }, 'Animation'), seg(BN_ANIMS, FX.anim, (k, l) => saveFx({ anim: k }, 'Animation : ' + l + '.'))),
+    h('div', { class: 'bn-row' }, h('span', { class: 'bn-l' }, 'Rythme'), seg([3, 4, 5, 6, 8, 10, 12].map(n => [n, n + ' s']), FX.interval, k => saveFx({ interval: +k }, 'Une bannière toutes les ' + k + ' secondes.')),
+      h('label', { class: 'bn-chk' }, kb, 'Zoom doux sur l’image')),
+    h('p', { class: 'muted', style: 'margin:8px 0 0;font-size:13px' }, (TV ? 'S’applique à toutes les annonces de la page TV.' : 'S’applique à toutes les bannières de l’accueil.') + ' L’appli suit au prochain lancement ou en tirant l’accueil vers le bas.'));
+
+  // Ajout (plusieurs fichiers à la fois), recadrés en 1600 × 900
+  const progress = h('span', { class: 'muted' });
+  const add = h('button', { class: 'btn primary', onclick: () => bnPickFiles(true, async files => {
+    if (B.length + files.length > 12) return toast('12 bannières au maximum par zone : retirez-en avant d’en ajouter.', true);
+    add.disabled = true; let ok = 0; let order = B.reduce((m, x) => Math.max(m, x.sort_order || 0), 0);
+    for (let i = 0; i < files.length; i++) {
+      progress.textContent = 'Envoi des bannières… ' + (i + 1) + ' / ' + files.length;
+      try {
+        const { file, small } = await bnCrop(files[i], 1600, 900);
+        if (small) toast('« ' + files[i].name + ' » est petite : elle risque d’être floue. Idéal : 1600 × 900.', true);
+        const url = await upload('images', file, () => {});
+        const side = 'none';
+        const { error } = await sb.from('home_banners').insert({ image_url: url, title: null, side, zone: BN.zone, is_active: true, sort_order: ++order, target_type: 'none' });
+        if (error) throw error; ok++;
+      } catch (e) { toast('« ' + files[i].name + ' » : ' + friendly(e), true); }
+    }
+    progress.textContent = ''; add.disabled = false;
+    if (ok) toast(ok + (ok > 1 ? ' bannières ajoutées.' : ' bannière ajoutée.'));
+    show('banners');
+  }) }, TV ? '+ Ajouter des annonces (images)' : '+ Ajouter des bannières');
+
+  // Grille : glisser-déposer pour l'ordre
+  const grid = h('div', { class: 'bn-grid' });
+  let drag = null;
+  const saveOrder = async () => {
+    const ids = [...grid.children].map(c => c.dataset.id);
+    const res = await Promise.all(ids.map((id, i) => sb.from('home_banners').update({ sort_order: i + 1 }).eq('id', id)));
+    const err = res.find(r => r.error); if (err) return toast(friendly(err.error), true);
+    toast('Ordre enregistré.'); show('banners');
+  };
+  B.forEach((x, i) => {
+    const side = TV ? 'none' : (x.side || 'none');
+    const fc = x.tint || '7,11,34';
+    const img = h('div', { class: 'bn-im ' + (side === 'left' ? 'l' : side === 'right' ? 'r' : 'n'), style: `background-image:url("${x.image_url}");--fc:${fc}` },
+      h('span', { class: 'bn-n' }, String(i + 1)),
+      side !== 'none' ? h('div', { class: 'bn-txt' },
+        x.title ? h('div', { class: 'bn-t' }) : null,
+        x.subtitle ? h('div', { class: 'bn-s' }, x.subtitle) : null,
+        x.cta_label ? h('div', { class: 'bn-b' }, x.cta_label) : null) : null,
+      x.is_active ? null : h('span', { class: 'bn-off' }, 'Masquée'));
+    const t = img.querySelector('.bn-t'); if (t) t.innerHTML = bnPreview(x.title, true);
+    const setSide = async k => {
+      const patch = { side: k };
+      if (k !== 'none') patch.tint = await bannerTint(x.image_url, k);
+      if (k !== 'none' && !x.title && !x.subtitle && !x.cta_label) { const { error } = await sb.from('home_banners').update(patch).eq('id', x.id); if (error) return toast(friendly(error), true); return openForm('banners', { ...x, ...patch }); }
+      const { error } = await sb.from('home_banners').update(patch).eq('id', x.id);
+      if (error) return toast(friendly(error), true);
+      toast(k === 'none' ? 'Bannière seule : ni fondu ni texte.' : 'Fondu et textes ' + (k === 'left' ? 'à gauche.' : 'à droite.')); show('banners');
+    };
+    const wideBtn = h('button', { class: 'btn small', onclick: () => bnPickFiles(false, async ([f]) => {
+      try { const { file, small } = await bnCrop(f, 1800, 500); if (small) toast('Image petite : elle risque d’être floue sur grand écran. Idéal : 1800 × 500.', true);
+        const url = await upload('images', file, () => {}); const { error } = await sb.from('home_banners').update({ wide_url: url }).eq('id', x.id); if (error) throw error;
+        toast('Version large ajoutée : elle s’affiche sur ordinateur et TV.'); show('banners'); } catch (e) { toast(friendly(e), true); }
+    }) }, x.wide_url ? 'Changer la version large' : '+ Version large 1800 × 500');
+    const card = h('div', { class: 'bn-card', draggable: 'true', 'data-id': x.id, title: 'Attrapez la bannière et déplacez-la pour changer son ordre de passage' },
+      img,
+      TV ? null : seg(BN_SIDES, side, k => setSide(k)),
+      h('div', { class: 'bn-meta' },
+        h('span', {}, 'Ouvre : ' + label(TARGETS, x.target_type)),
+        x.ends_at ? h('span', {}, 'jusqu’au ' + fmtDate(x.ends_at)) : null,
+        x.wide_url ? h('span', { class: 'bn-wide', style: `background-image:url("${x.wide_url}")`, title: 'Version large 1800 × 500' }) : h('span', { class: 'muted' }, 'Pas de version large')),
+      h('div', { class: 'bn-acts' },
+        h('button', { class: 'btn small primary', onclick: () => openForm('banners', x) }, TV ? '✎ Lien et dates' : (x.title || x.subtitle ? '✎ Textes, bouton et lien' : '✎ Lien, textes et dates')),
+        TV ? null : wideBtn,
+        x.wide_url ? h('button', { class: 'btn small ghost', onclick: async () => { const { error } = await sb.from('home_banners').update({ wide_url: null }).eq('id', x.id); if (error) return toast(friendly(error), true); toast('Version large retirée.'); show('banners'); } }, 'Retirer la version large') : null,
+        h('button', { class: 'btn small', onclick: async () => { const { error } = await sb.from('home_banners').update({ is_active: !x.is_active }).eq('id', x.id); if (error) return toast(friendly(error), true); toast(x.is_active ? 'Bannière masquée.' : 'Bannière visible.'); show('banners'); } }, x.is_active ? 'Masquer' : 'Afficher'),
+        h('button', { class: 'btn small', title: 'Avancer', disabled: i === 0, onclick: () => { grid.insertBefore(card, card.previousElementSibling); saveOrder(); } }, '←'),
+        h('button', { class: 'btn small', title: 'Reculer', disabled: i === B.length - 1, onclick: () => { grid.insertBefore(card.nextElementSibling, card); saveOrder(); } }, '→'),
+        h('button', { class: 'btn small danger', onclick: async () => {
+          if (!await confirmBox('Retirer cette bannière ? Elle disparaît de l’appli et est effacée.', 'Retirer', true)) return;
+          const { error } = await sb.from('home_banners').delete().eq('id', x.id); if (error) return toast(friendly(error), true); toast('Bannière retirée.'); show('banners');
+        } }, 'Retirer')));
+    card.addEventListener('dragstart', e => { drag = card; card.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+    card.addEventListener('dragend', () => { card.classList.remove('drag'); if (drag) { drag = null; saveOrder(); } });
+    card.addEventListener('dragover', e => {
+      e.preventDefault(); if (!drag || drag === card) return;
+      const r = card.getBoundingClientRect(); const after = (e.clientX - r.left) > r.width / 2;
+      grid.insertBefore(drag, after ? card.nextSibling : card);
+    });
+    grid.append(card);
+  });
+  main.append(tabs, fx, h('div', { class: 'bn-add' }, add, progress),
+    B.length ? grid : h('div', { class: 'empty' }, TV ? 'Aucune annonce. Ajoutez vos visuels en 1600 × 900 : ils défileront sur la page TV de l’appli.' : 'Aucune bannière. Ajoutez vos visuels en 1600 × 900 : ils s’afficheront en haut de l’accueil de l’appli.'));
+}
+
 // ─── Accueil de l'appli à la carte ───
 // Les parties de l'accueil, dans l'ordre par défaut. Les clés sont lues par l'appli.
 const HOME_PARTS = [
-  ['banner', 'Bannière défilante', 'Les affiches du menu « Bannière défilante ».'],
+  ['banner', 'Bannière défilante', 'Les bannières du menu « Bannières ».'],
   ['une', 'À la une', 'Les vidéos choisies dans « À la une (accueil) ».'],
   ['forts', 'Temps forts', 'Les vidéos de la catégorie « Temps forts ».'],
   ['tv', 'En ce moment sur Conacce TV', 'Le programme en cours et le suivant.'],
@@ -4412,7 +4638,7 @@ async function showTeam() {
 const NAV = [
   ['dash', 'Général', 'Tableau de bord'],
   ['live', 'Diffusion', 'TV en direct'], ['regie', '', 'Régie TV (programmation)'], ['radio', '', 'Radio Dunamis FM'],
-  ['home', 'Pages de l’appli', 'Organisation de l’accueil'], ['banners', '', 'Bannière défilante (accueil)'], ['featured', '', 'À la une (accueil)'], ['events', '', 'Agenda et annonces'], ['orgs', '', 'Pages CCC · CIU · Kanodi'],
+  ['home', 'Pages de l’appli', 'Organisation de l’accueil'], ['banners', '', 'Bannières (accueil et TV)'], ['featured', '', 'À la une (accueil)'], ['events', '', 'Agenda et annonces'], ['orgs', '', 'Pages CCC · CIU · Kanodi'],
   ['sermons', 'Contenus', 'Vidéos (CCC, CIU, Kanodi, CCA, cultes)'], ['gallery', '', 'Galerie photo'], ['worship', '', 'Musique'], ['audio', '', 'Audio'], ['works', '', 'Œuvres d’Or'],
   ['wall', 'Échanges', 'Commentaires'], ['inbox', '', 'Messagerie (contact)'], ['prayers', '', 'Sujets de prière'],
   ['settings', 'Paramètres', 'Réglages et liens'], ['texts', '', 'Textes et horaires'], ['lock', '', 'Verrouillage de l’appli'], ['team', '', 'Équipe et sauvegarde'],
@@ -4428,6 +4654,7 @@ function show(key, arg) {
   document.querySelectorAll('button.nav').forEach(b => b.classList.toggle('on', b.dataset.k === key));
   const main = $('#main'); main.textContent = ''; window.scrollTo(0, 0);
   const app = $('.app'); if (app) app.classList.toggle('studio', key === 'regie' || key === 'team');
+  if (key === 'banners') return showBanners();
   if (ENT[key]) return showList(key);
   ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, comments: showComments, inbox: () => showInbox('contact'), prayers: () => showInbox('priere'), radio: showRadio, settings: showSettings, team: showTeam, home: showHome, texts: showTexts, lock: showLock })[key](arg);
 }

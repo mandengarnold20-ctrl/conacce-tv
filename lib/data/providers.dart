@@ -232,6 +232,12 @@ final bannersProvider = FutureProvider<List<HomeBanner>>((ref) async {
   return rows.map(HomeBanner.fromMap).toList();
 });
 
+/// Bannières de l'accueil (zone « home ») et annonces de la page TV (zone « tv »).
+final homeBannersProvider = Provider<AsyncValue<List<HomeBanner>>>(
+    (ref) => ref.watch(bannersProvider).whenData((l) => l.where((b) => b.zone != 'tv').toList()));
+final tvBannersProvider = Provider<AsyncValue<List<HomeBanner>>>(
+    (ref) => ref.watch(bannersProvider).whenData((l) => l.where((b) => b.zone == 'tv').toList()));
+
 final settingsProvider = FutureProvider<AppSettings>((ref) async {
   final row = await _db.from('app_settings').select().eq('id', 1).maybeSingle();
   return row == null ? const AppSettings() : AppSettings.fromMap(row);

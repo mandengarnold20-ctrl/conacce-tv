@@ -142,29 +142,17 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     Widget badge(IconData icon) => Badge(isLabelVisible: isLive, backgroundColor: AppColors.live, smallSize: 8, child: Icon(icon));
-    // CCC, CIU, Kanodi : leur logo (choisi dans la régie) sert d'icône ; sinon une icône simple.
-    Widget org(String slug, IconData icon) {
-      final logo = ref.watch(orgPageProvider(slug)).valueOrNull?.logoUrl;
-      if (logo == null) return Icon(icon);
-      return Container(
-        width: 26,
-        height: 26,
-        padding: const EdgeInsets.all(1.5),
-        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-        child: ClipOval(child: Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(icon, size: 18, color: AppColors.navy))),
-      );
-    }
 
-    // Icônes fines (au trait), comme une appli moderne ; l'onglet choisi s'allume en jaune.
+    // Icônes pleines aux coins arrondis, toutes de la même famille.
     final items = <(Widget, String)>[
-      (const Icon(Icons.home_outlined), 'Accueil'),
-      (badge(Icons.live_tv_outlined), 'TV'),
-      (const Icon(Icons.radio_outlined), 'Radio'),
-      (const Icon(Icons.video_library_outlined), 'Vidéos'),
-      (org('ccc', Icons.groups_outlined), 'CCC'),
-      (org('ciu', Icons.school_outlined), 'CIU'),
-      (org('kanodi', Icons.auto_awesome_outlined), 'Kanodi'),
-      (const Icon(Icons.mail_outline_rounded), 'Contact'),
+      (const Icon(Icons.home_rounded), 'Accueil'),
+      (badge(Icons.live_tv_rounded), 'TV'),
+      (const Icon(Icons.radio_rounded), 'Radio'),
+      (const Icon(Icons.smart_display_rounded), 'Vidéos'),
+      (const Icon(Icons.groups_rounded), 'CCC'),
+      (const Icon(Icons.school_rounded), 'CIU'),
+      (const Icon(Icons.auto_awesome_rounded), 'Kanodi'),
+      (const Icon(Icons.mail_rounded), 'Contact'),
     ];
     // Filigrane du logo CONACCE Chaplains : seulement sur les pages qui parlent de la Conacce.
     final showMark = switch (tab) {
@@ -275,64 +263,72 @@ class _ScrollNavBarState extends State<_ScrollNavBar> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    // Barre flottante arrondie : tous les onglets visibles quand l'écran est assez large ;
-    // sinon on glisse au doigt pour voir les derniers.
-    const margin = 12.0;
-    final inner = width - margin * 2 - 8;
+    // Barre blanche posée en bas de l'écran (coins du haut arrondis, sans ombre) :
+    // l'onglet choisi s'allume dans une pastille jaune. Tous les onglets tiennent sur un téléphone ;
+    // sur un très petit écran, on glisse au doigt pour voir les derniers.
     final n = widget.items.length;
-    final itemWidth = inner / n >= 43 ? inner / n : inner / 5.6;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: margin),
-        child: Container(
+    final inner = width - 12;
+    final itemWidth = inner / n >= 42 ? inner / n : inner / 6.5;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
           height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            color: const Color(0xF20A1150),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0x26FFFFFF)),
-            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(22),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: widget.items.length,
-              itemBuilder: (context, i) {
-                final (icon, label) = widget.items[i];
-                final selected = i == widget.selected;
-                final color = selected ? AppColors.sunYellow : const Color(0xFFC9D2F5);
-                return SizedBox(
-                  key: _key(i),
-                  width: itemWidth,
-                  child: Semantics(
-                    button: true,
-                    selected: selected,
-                    label: label,
-                    child: InkResponse(
-                      onTap: () => widget.onSelect(i),
-                      radius: 34,
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        AnimatedScale(
-                          duration: const Duration(milliseconds: 220),
-                          scale: selected ? 1.12 : 1,
-                          child: IconTheme(data: IconThemeData(size: 24, color: color), child: icon),
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            physics: inner / n >= 42 ? const NeverScrollableScrollPhysics() : const BouncingScrollPhysics(),
+            itemCount: n,
+            itemBuilder: (context, i) {
+              final (icon, label) = widget.items[i];
+              final selected = i == widget.selected;
+              return SizedBox(
+                key: _key(i),
+                width: itemWidth,
+                child: Semantics(
+                  button: true,
+                  selected: selected,
+                  label: label,
+                  child: InkResponse(
+                    onTap: () => widget.onSelect(i),
+                    radius: 30,
+                    highlightColor: Colors.transparent,
+                    splashColor: const Color(0x220B1463),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOutCubic,
+                        width: selected ? 46 : 34,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: selected ? AppColors.sunYellow : Colors.transparent,
+                          borderRadius: BorderRadius.circular(15),
                         ),
-                        const SizedBox(height: 5),
-                        Text(label,
-                            maxLines: 1,
-                            overflow: TextOverflow.fade,
-                            softWrap: false,
-                            style: TextStyle(fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
-                      ]),
-                    ),
+                        alignment: Alignment.center,
+                        child: IconTheme(
+                          data: IconThemeData(size: 22, color: selected ? AppColors.navy : const Color(0xFF8D94C4)),
+                          child: icon,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.fade,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: selected ? AppColors.navy : const Color(0xFF7A82B6),
+                            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                          )),
+                    ]),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),

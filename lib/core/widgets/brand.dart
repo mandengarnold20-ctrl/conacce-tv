@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Fond à vagues bleues (bleu roi en haut → bleu nuit en bas).
+/// Fond de l'appli : un bleu roi profond traversé de larges rubans d'un bleu plus clair,
+/// sans ombre, qui ondulent très lentement (comme un fond d'affiche moderne).
 class WaveBackground extends StatefulWidget {
   const WaveBackground({super.key, required this.child});
 
@@ -17,9 +18,9 @@ class WaveBackground extends StatefulWidget {
   State<WaveBackground> createState() => _WaveBackgroundState();
 }
 
-/// Fond bleu dont les vagues ondulent doucement (cycle doux de 12 s).
 class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+  // Un cycle complet en 40 s : le mouvement se devine plus qu'il ne se voit.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
 
   @override
   void dispose() {
@@ -32,36 +33,10 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
     return Stack(
       fit: StackFit.expand,
       children: [
-        ClipRect(
-          child: RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) {
-              final t = _c.value * 2 * math.pi;
-              // Léger balancement de l'image de fond. L'image est toujours assez agrandie
-              // pour que le mouvement ne découvre jamais les bords de l'écran.
-              final size = MediaQuery.sizeOf(context);
-              final minScale = 1 + 2 * 16 / math.max(1, math.min(size.width, size.height)) + .06;
-              return Transform.translate(
-                offset: Offset(math.sin(t) * 14, math.cos(t) * 10),
-                child: Transform.scale(
-                  scale: minScale + (math.sin(t) + 1) * 0.01,
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.royal,
-                      image: DecorationImage(image: AssetImage('assets/images/fond.jpg'), fit: BoxFit.cover),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          ),
-        ),
         RepaintBoundary(
           child: AnimatedBuilder(
             animation: _c,
-            builder: (context, _) => CustomPaint(painter: _WavesPainter(_c.value)),
+            builder: (context, _) => CustomPaint(painter: _RibbonsPainter(_c.value)),
           ),
         ),
         widget.child,
@@ -70,36 +45,66 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
   }
 }
 
-class _WavesPainter extends CustomPainter {
-  _WavesPainter(this.v);
+class _RibbonsPainter extends CustomPainter {
+  _RibbonsPainter(this.v);
 
   final double v;
 
-  void _wave(Canvas canvas, Size size, double baseY, double amp, double phase, double length, Color top, Color bottom) {
-    final path = Path()..moveTo(0, size.height);
-    for (double x = 0; x <= size.width + 8; x += 8) {
-      final y = baseY + math.sin(x / size.width * 2 * math.pi * length + phase) * amp;
-      path.lineTo(x, y);
-    }
-    path
-      ..lineTo(size.width, size.height)
-      ..close();
-    final paint = Paint()
-      ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])
-          .createShader(Rect.fromLTWH(0, baseY - amp, size.width, size.height - baseY + amp));
-    canvas.drawPath(path, paint);
-  }
+  static const _base = Color(0xFF1418A6);
+  static const _deep = Color(0xFF0C0F86);
+  static const _band = Color(0xFF2532C8);
 
   @override
   void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_base, Color(0xFF1116A0), _deep])
+            .createShader(rect),
+    );
     final t = v * 2 * math.pi;
-    final h = size.height;
-    _wave(canvas, size, h * 0.60, h * 0.06, t, 0.9, const Color(0x400D2389), const Color(0x55080F43));
-    _wave(canvas, size, h * 0.78, h * 0.05, -t + 1.4, 1.2, const Color(0x40080F43), const Color(0x77050A2E));
+    final m = math.min(w, h);
+    // Petit décalage doux de chaque point de contrôle (amplitude ≈ 5 % de l'écran).
+    Offset p(double x, double y, double ph) => Offset(w * x + math.sin(t + ph) * m * .05, h * y + math.cos(t * .9 + ph) * m * .045);
+    final band = Paint()
+      ..color = _band
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Ruban du haut : entre par la gauche, fait une boucle et ressort à droite.
+    final a = Path()
+      ..moveTo(-w * .2, h * .10)
+      ..cubicTo(p(.25, -.06, 0).dx, p(.25, -.06, 0).dy, p(.55, .02, 1).dx, p(.55, .02, 1).dy, p(.80, .10, 2).dx, p(.80, .10, 2).dy)
+      ..cubicTo(p(1.02, .17, 3).dx, p(1.02, .17, 3).dy, p(1.05, -.02, 4).dx, p(1.05, -.02, 4).dy, w * 1.25, h * .02);
+    canvas.drawPath(a, band..strokeWidth = m * .14);
+
+    // Ruban de droite : descend en serpentant le long du bord.
+    final b = Path()
+      ..moveTo(w * 1.2, h * .22)
+      ..cubicTo(p(.86, .26, 5).dx, p(.86, .26, 5).dy, p(.78, .42, 6).dx, p(.78, .42, 6).dy, p(.95, .50, 7).dx, p(.95, .50, 7).dy)
+      ..cubicTo(p(1.08, .56, 8).dx, p(1.08, .56, 8).dy, p(1.1, .62, 9).dx, p(1.1, .62, 9).dy, w * 1.25, h * .64);
+    canvas.drawPath(b, band..strokeWidth = m * .12);
+
+    // Ruban de gauche : une grande vague qui longe le bord gauche.
+    final c = Path()
+      ..moveTo(-w * .25, h * .30)
+      ..cubicTo(p(.06, .34, 10).dx, p(.06, .34, 10).dy, p(.10, .48, 11).dx, p(.10, .48, 11).dy, p(-.02, .58, 12).dx, p(-.02, .58, 12).dy)
+      ..cubicTo(p(-.12, .66, 13).dx, p(-.12, .66, 13).dy, p(-.2, .7, 14).dx, p(-.2, .7, 14).dy, -w * .3, h * .72);
+    canvas.drawPath(c, band..strokeWidth = m * .11);
+
+    // Ruban du bas : traverse tout l'écran en une longue courbe.
+    final d = Path()
+      ..moveTo(-w * .2, h * .80)
+      ..cubicTo(p(.20, .70, 15).dx, p(.20, .70, 15).dy, p(.48, .78, 16).dx, p(.48, .78, 16).dy, p(.66, .90, 17).dx, p(.66, .90, 17).dy)
+      ..cubicTo(p(.82, 1.0, 18).dx, p(.82, 1.0, 18).dy, p(.95, .86, 19).dx, p(.95, .86, 19).dy, w * 1.25, h * .84);
+    canvas.drawPath(d, band..strokeWidth = m * .14);
   }
 
   @override
-  bool shouldRepaint(_WavesPainter old) => old.v != v;
+  bool shouldRepaint(_RibbonsPainter old) => old.v != v;
 }
 
 /// Logo Conacce TV traversé par un reflet de lumière toutes les quelques secondes.

@@ -272,10 +272,35 @@ class Work {
 
 /// Affiche de l'accueil (table home_banners).
 class HomeBanner {
-  const HomeBanner({required this.id, required this.title, required this.imageUrl, required this.targetType, this.subtitle, this.ctaLabel, this.targetId, this.targetUrl});
+  const HomeBanner({
+    required this.id,
+    required this.title,
+    required this.imageUrl,
+    required this.targetType,
+    this.subtitle,
+    this.ctaLabel,
+    this.targetId,
+    this.targetUrl,
+    this.side = 'none',
+    this.tint,
+    this.wideUrl,
+    this.zone = 'home',
+  });
 
   final String id;
   final String title;
+
+  /// Fondu et textes : right | left | none (juste l'image).
+  final String side;
+
+  /// Couleur du fondu « r,g,b » (calculée dans la régie à partir de l'image).
+  final String? tint;
+
+  /// Version large 1800 × 500 pour ordinateur et TV.
+  final String? wideUrl;
+
+  /// home (accueil) | tv (annonces de la page TV).
+  final String zone;
   final String? subtitle;
   final String imageUrl;
   final String? ctaLabel;
@@ -285,9 +310,13 @@ class HomeBanner {
 
   factory HomeBanner.fromMap(Map<String, dynamic> m) => HomeBanner(
         id: m['id'] as String,
-        title: m['title'] as String,
+        title: m['title'] as String? ?? '',
         subtitle: m['subtitle'] as String?,
         imageUrl: m['image_url'] as String,
+        side: m['side'] as String? ?? 'none',
+        tint: m['tint'] as String?,
+        wideUrl: m['wide_url'] as String?,
+        zone: m['zone'] as String? ?? 'home',
         ctaLabel: m['cta_label'] as String?,
         targetType: m['target_type'] as String? ?? 'none',
         targetId: m['target_id'] as String?,
@@ -311,7 +340,13 @@ class AppSettings {
     this.homeLayout = const [],
     this.services = const [],
     this.texts = const {},
+    this.bannerFx = const BannerFx(),
+    this.tvBannerFx = const BannerFx(anim: 'slide', interval: 5, kenburns: false),
   });
+
+  /// Animation des bannières de l'accueil et des annonces de la page TV.
+  final BannerFx bannerFx;
+  final BannerFx tvBannerFx;
 
   /// Verrouillage de l'appli (réglé dans la régie).
   final AppLock lock;
@@ -371,7 +406,27 @@ class AppSettings {
             ? [for (final x in m['home_layout'] as List) if (x is Map && x['k'] is String) HomePart(x['k'] as String, on: x['on'] != false, title: x['title'] as String?)]
             : const [],
         services: m['services'] is List ? [for (final x in m['services'] as List) if (x is Map) ServiceTime.fromMap(Map<String, dynamic>.from(x))] : const [],
+        bannerFx: m['banner_fx'] is Map ? BannerFx.fromMap(Map<String, dynamic>.from(m['banner_fx'] as Map)) : const BannerFx(),
+        tvBannerFx: m['tv_banner_fx'] is Map
+            ? BannerFx.fromMap(Map<String, dynamic>.from(m['tv_banner_fx'] as Map))
+            : const BannerFx(anim: 'slide', interval: 5, kenburns: false),
         texts: m['app_texts'] is Map ? {for (final e in (m['app_texts'] as Map).entries) if (e.value is String) e.key.toString(): e.value as String} : const {},
+      );
+}
+
+/// Animation d'un carrousel de bannières (réglée dans la régie).
+class BannerFx {
+  const BannerFx({this.anim = 'fade', this.interval = 6, this.kenburns = true});
+
+  /// fade | slide | up | zoom | wipe | blur | flip | random
+  final String anim;
+  final int interval;
+  final bool kenburns;
+
+  factory BannerFx.fromMap(Map<String, dynamic> m) => BannerFx(
+        anim: m['anim'] as String? ?? 'fade',
+        interval: ((m['interval'] as num?)?.toInt() ?? 6).clamp(3, 20),
+        kenburns: m['kenburns'] != false,
       );
 }
 
