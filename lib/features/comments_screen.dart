@@ -7,7 +7,8 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/responsive.dart';
 import '../data/countries.dart';
 import '../data/models.dart';
-import '../data/providers.dart';
+import '../data/moderation.dart';
+import 'comment_actions.dart';
 
 /// Onglet « Commentaires » : un mur où chacun laisse un message à la chaîne
 /// (avis, témoignage, encouragement), avec son prénom et son pays.
@@ -16,7 +17,7 @@ class CommentsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final comments = ref.watch(wallCommentsProvider);
+    final comments = ref.watch(shownWallCommentsProvider);
     return MaxWidth(
       maxWidth: 800,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -25,7 +26,13 @@ class CommentsScreen extends ConsumerWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Commentaires', style: AppTheme.title(size: 26, weight: FontWeight.w800)),
             const SizedBox(height: 4),
-            const Text('Les commentaires laissés sous Conacce TV, avec le pays de chacun.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
+            const Text('Les commentaires laissés sous Conacce TV, avec le pays de chacun. Touchez « … » pour signaler un message ou masquer une personne.',
+                style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.4)),
+            const SizedBox(height: 4),
+            GestureDetector(
+              onTap: () => showCommentRules(context),
+              child: const Text('Règles des commentaires', style: TextStyle(color: AppColors.sunYellow, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.sunYellow)),
+            ),
           ]),
         ),
         Expanded(
@@ -133,6 +140,7 @@ class _Card extends StatelessWidget {
             child: Text(comment.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 13, color: AppColors.sunYellow)),
           ),
           Text(when, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          CommentMoreButton(comment: comment),
         ]),
         if (c != null && countryName(c) != null) ...[
           const SizedBox(height: 1),

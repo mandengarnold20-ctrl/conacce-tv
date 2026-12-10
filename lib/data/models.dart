@@ -582,7 +582,7 @@ class GalleryPhoto {
 
 /// Message du mur de commentaires (page « Commentaires »).
 class WallComment {
-  const WallComment({required this.id, required this.name, required this.body, required this.createdAt, this.countryCode});
+  const WallComment({required this.id, required this.name, required this.body, required this.createdAt, this.countryCode, this.visitorId});
 
   final String id;
   final String name;
@@ -590,12 +590,16 @@ class WallComment {
   final String? countryCode;
   final DateTime createdAt;
 
+  /// Identifiant anonyme de l'appareil qui a écrit (pour « Masquer cette personne »).
+  final String? visitorId;
+
   factory WallComment.fromMap(Map<String, dynamic> m) => WallComment(
         id: m['id'] as String,
         name: (m['name'] as String?)?.trim() ?? '',
         body: (m['body'] as String?)?.trim() ?? '',
         countryCode: m['country_code'] as String?,
         createdAt: DateTime.tryParse(m['created_at'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+        visitorId: m['visitor_id'] as String?,
       );
 }
 

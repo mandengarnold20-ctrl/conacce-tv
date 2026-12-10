@@ -1772,10 +1772,13 @@ async function showWall() {
   const list = h('div', { class: 'list' });
   for (const c of data) {
     const del = h('button', { class: 'btn small danger' }, 'Supprimer');
+    const ban = c.visitor_id ? h('button', { class: 'btn small', title: 'Empêche cet appareil de publier et efface tous ses messages' }, 'Exclure') : null;
     const when = new Date(c.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const flags = (c.report_count ? ' · ' + c.report_count + ' signalement' + (c.report_count > 1 ? 's' : '') : '') + (c.is_hidden ? ' · masqué' : '');
     const row = h('div', { class: 'item', style: 'grid-template-columns:1fr auto' },
-      h('div', {}, h('div', { class: 't' }, c.name + (c.country_code ? ' · ' + countryLabel(c.country_code) : '') + ' · ' + when), h('div', { class: 's', style: 'white-space:pre-wrap' }, c.body)),
-      h('div', { class: 'acts' }, del));
+      h('div', {}, h('div', { class: 't' }, c.name + (c.country_code ? ' · ' + countryLabel(c.country_code) : '') + ' · ' + when + flags), h('div', { class: 's', style: 'white-space:pre-wrap' }, c.body)),
+      h('div', { class: 'acts' }, ban, del));
+    if (ban) ban.addEventListener('click', () => banVisitor(c, () => show('wall')));
     del.addEventListener('click', async () => {
       if (!confirm('Supprimer ce message ? Il disparaîtra de l’appli.')) return;
       const { error } = await sb.from('wall_comments').delete().eq('id', c.id);
@@ -1785,6 +1788,97 @@ async function showWall() {
     list.append(row);
   }
   main.append(list);
+}
+
+// ─── Signalements et exclusions (règles Google Play et App Store) ───
+// Exclure un appareil : il ne peut plus publier, et tous ses messages sont effacés.
+async function banVisitor(c, done) {
+  if (!confirm('Exclure « ' + c.name + ' » ? Cet appareil ne pourra plus publier de commentaires, et tous ses messages seront effacés.')) return;
+  const { data, error } = await sb.rpc('ban_visitor', { p_visitor: c.visitor_id, p_name: c.name, p_reason: 'Exclu depuis la régie' });
+  if (error) return toast(/ban_visitor/.test(error.message || '') ? 'Base à mettre à jour (migration v28).' : friendly(error), true);
+  toast('Personne exclue · ' + (data || 0) + ' message(s) effacé(s)');
+  if (done) done();
+}
+
+async function showReports() {
+  const main = $('#main'); const key = current;
+  const [w, r, b, m] = await Promise.all([
+    sb.from('wall_comments').select('*').or('report_count.gt.0,is_hidden.eq.true').order('created_at', { ascending: false }).limit(500),
+    sb.from('comment_reports').select('*').order('created_at', { ascending: false }).limit(2000),
+    sb.from('banned_visitors').select('*').order('created_at', { ascending: false }),
+    sb.from('blocked_words').select('word').order('word'),
+  ]);
+  if (current !== key) return;
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Signalements et exclusions'),
+    h('p', { class: 'intro' }, 'Les messages signalés par le public. À 3 signalements, un message est masqué automatiquement en attendant votre décision. Google Play et l’App Store demandent de traiter chaque signalement sous 24 heures : passez ici chaque jour.'))));
+  const err = w.error || r.error || b.error || m.error;
+  if (err) return main.append(h('div', { class: 'empty bad' }, /report_count|comment_reports|banned_visitors|blocked_words/.test(err.message || '') ? 'La base doit d’abord être mise à jour (migration v28).' : friendly(err)));
+
+  const why = {};
+  for (const x of r.data) (why[x.comment_id] = why[x.comment_id] || []).push(x.reason || 'Sans raison');
+  main.append(h('h3', {}, 'À traiter (' + w.data.length + ')'));
+  if (!w.data.length) main.append(h('div', { class: 'empty' }, 'Aucun message signalé. Tout va bien.'));
+  const list = h('div', { class: 'list' });
+  for (const c of w.data) {
+    const keep = h('button', { class: 'btn small' }, 'Garder');
+    const del = h('button', { class: 'btn small danger' }, 'Supprimer');
+    const ban = c.visitor_id ? h('button', { class: 'btn small danger' }, 'Exclure') : null;
+    const when = new Date(c.created_at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const reasons = [...new Set(why[c.id] || [])].join(', ');
+    const row = h('div', { class: 'item', style: 'grid-template-columns:1fr auto' },
+      h('div', {},
+        h('div', { class: 't' }, c.name + ' · ' + when + ' · ' + (c.report_count || 0) + ' signalement(s)' + (c.is_hidden ? ' · masqué' : '')),
+        h('div', { class: 's', style: 'white-space:pre-wrap' }, c.body),
+        reasons ? h('div', { class: 's', style: 'opacity:.75' }, 'Motifs : ' + reasons) : null),
+      h('div', { class: 'acts' }, keep, del, ban));
+    keep.addEventListener('click', async () => {
+      const { error } = await sb.from('wall_comments').update({ is_hidden: false, report_count: 0 }).eq('id', c.id);
+      if (error) return toast(friendly(error), true);
+      await sb.from('comment_reports').delete().eq('comment_id', c.id);
+      row.remove(); toast('Message gardé et de nouveau visible');
+    });
+    del.addEventListener('click', async () => {
+      const { error } = await sb.from('wall_comments').delete().eq('id', c.id);
+      if (error) return toast(friendly(error), true);
+      row.remove(); toast('Message supprimé');
+    });
+    if (ban) ban.addEventListener('click', () => banVisitor(c, () => show('reports')));
+    list.append(row);
+  }
+  main.append(list);
+
+  main.append(h('h3', {}, 'Personnes exclues (' + b.data.length + ')'));
+  if (!b.data.length) main.append(h('div', { class: 'empty' }, 'Personne n’est exclu.'));
+  const bl = h('div', { class: 'list' });
+  for (const x of b.data) {
+    const un = h('button', { class: 'btn small' }, 'Réautoriser');
+    const row = h('div', { class: 'item', style: 'grid-template-columns:1fr auto' },
+      h('div', {}, h('div', { class: 't' }, (x.name || 'Sans prénom') + ' · exclu le ' + new Date(x.created_at).toLocaleDateString('fr-FR'))),
+      h('div', { class: 'acts' }, un));
+    un.addEventListener('click', async () => {
+      const { error } = await sb.from('banned_visitors').delete().eq('visitor_id', x.visitor_id);
+      if (error) return toast(friendly(error), true);
+      row.remove(); toast('Cette personne peut de nouveau publier');
+    });
+    bl.append(row);
+  }
+  main.append(bl);
+
+  main.append(h('h3', {}, 'Mots interdits'));
+  main.append(h('p', { class: 'intro' }, 'Un commentaire qui contient l’un de ces mots est refusé automatiquement. Les liens (http, www, .com…) sont toujours refusés. Un mot par ligne, sans accents ni majuscules.'));
+  const ta = h('textarea', { rows: 8, style: 'width:100%;max-width:560px' });
+  ta.value = m.data.map(x => x.word).join('\n');
+  const save = h('button', { class: 'btn primary' }, 'Enregistrer les mots');
+  save.addEventListener('click', async () => {
+    const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const want = [...new Set(ta.value.split('\n').map(norm).filter(x => x.length >= 2 && x.length <= 40))];
+    const had = m.data.map(x => x.word);
+    const add = want.filter(x => !had.includes(x)), drop = had.filter(x => !want.includes(x));
+    if (add.length) { const { error } = await sb.from('blocked_words').insert(add.map(word => ({ word }))); if (error) return toast(friendly(error), true); }
+    if (drop.length) { const { error } = await sb.from('blocked_words').delete().in('word', drop); if (error) return toast(friendly(error), true); }
+    toast('Mots enregistrés (' + want.length + ')'); show('reports');
+  });
+  main.append(ta, h('div', { style: 'margin-top:10px' }, save));
 }
 
 // ─── Messagerie (messages du monde entier) ───
@@ -4865,7 +4959,7 @@ const MT_GROUPS = [
   ['general', 'Général', 'general', [['bio', 'Biographie du Général']]],
   ['appli', 'Appli', 'appli', [['home', 'Accueil'], ['banners', 'Bannières'], ['featured', 'À la une'], ['events', 'Agenda et annonces'], ['orgs', 'CCC · CIU · Kanodi']]],
   ['contenus', 'Contenus', 'contenus', [['sermons', 'Vidéos'], ['gallery', 'Galerie photo'], ['worship', 'Musique'], ['audio', 'Audio'], ['works', 'Œuvres d’Or']]],
-  ['echanges', 'Échanges', 'echanges', [['wall', 'Commentaires'], ['inbox', 'Messagerie'], ['prayers', 'Sujets de prière']]],
+  ['echanges', 'Échanges', 'echanges', [['wall', 'Commentaires'], ['reports', 'Signalements'], ['inbox', 'Messagerie'], ['prayers', 'Sujets de prière']]],
   ['reglages', 'Réglages', 'reglages', [['settings', 'Réglages et liens'], ['texts', 'Textes et horaires'], ['lock', 'Verrouillage'], ['team', 'Équipe et sauvegarde']]],
 ];
 const mtGroupOf = k => MT_GROUPS.find(g => g[3].some(p => p[0] === k)) || MT_GROUPS[0];
@@ -5018,7 +5112,7 @@ const NAV = [
   ['live', 'Diffusion', 'TV en direct'], ['regie', '', 'Régie TV (programmation)'], ['radio', '', 'Radio Dunamis FM'],
   ['home', 'Pages de l’appli', 'Organisation de l’accueil'], ['banners', '', 'Bannières (accueil et TV)'], ['featured', '', 'À la une (accueil)'], ['events', '', 'Agenda et annonces'], ['orgs', '', 'Pages CCC · CIU · Kanodi'],
   ['sermons', 'Contenus', 'Vidéos (CCC, CIU, Kanodi, CCA, cultes)'], ['gallery', '', 'Galerie photo'], ['worship', '', 'Musique'], ['audio', '', 'Audio'], ['works', '', 'Œuvres d’Or'],
-  ['wall', 'Échanges', 'Commentaires'], ['inbox', '', 'Messagerie (contact)'], ['prayers', '', 'Sujets de prière'],
+  ['wall', 'Échanges', 'Commentaires'], ['reports', '', 'Signalements et exclusions'], ['inbox', '', 'Messagerie (contact)'], ['prayers', '', 'Sujets de prière'],
   ['settings', 'Paramètres', 'Réglages et liens'], ['texts', '', 'Textes et horaires'], ['lock', '', 'Verrouillage de l’appli'], ['team', '', 'Équipe et sauvegarde'],
 ];
 let current = null, me = null;
@@ -5035,7 +5129,7 @@ function show(key, arg) {
   const app = $('.app, .mt'); if (app) app.classList.toggle('studio', key === 'regie' || key === 'team');
   if (key === 'banners') return showBanners();
   if (ENT[key]) return showList(key);
-  ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, comments: showComments, inbox: () => showInbox('contact'), prayers: () => showInbox('priere'), radio: showRadio, bio: showBio, settings: showSettings, team: showTeam, home: showHome, texts: showTexts, lock: showLock })[key](arg);
+  ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, reports: showReports, comments: showComments, inbox: () => showInbox('contact'), prayers: () => showInbox('priere'), radio: showRadio, bio: showBio, settings: showSettings, team: showTeam, home: showHome, texts: showTexts, lock: showLock })[key](arg);
 }
 
 function shell(user) {

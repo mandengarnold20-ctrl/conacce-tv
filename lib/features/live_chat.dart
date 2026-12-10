@@ -11,7 +11,9 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../data/countries.dart';
 import '../data/models.dart';
+import '../data/moderation.dart';
 import '../data/providers.dart';
+import 'comment_actions.dart';
 import 'comments_screen.dart';
 
 /// Sous la TV : chaque commentaire s'affiche une minute puis disparaît.
@@ -44,7 +46,7 @@ class _LiveCommentsFeedState extends ConsumerState<LiveCommentsFeed> {
   Widget build(BuildContext context) {
     final offset = ref.watch(serverClockOffsetProvider).valueOrNull ?? Duration.zero;
     final since = DateTime.now().add(offset).subtract(const Duration(minutes: 1));
-    final comments = (ref.watch(wallCommentsProvider).valueOrNull ?? const <WallComment>[])
+    final comments = (ref.watch(shownWallCommentsProvider).valueOrNull ?? const <WallComment>[])
         .where((c) => c.createdAt.isAfter(since))
         .toList();
     if (comments.isEmpty) {
@@ -253,6 +255,8 @@ class _ComposerState extends State<LiveComposer> {
       return;
     }
     if (body.isEmpty) return;
+    // Première fois : les règles des commentaires, à accepter.
+    if (!await ensureCommentRules(context) || !mounted) return;
     setState(() => _sending = true);
     try {
       await sendWallComment(name: name, body: body, countryCode: _country, visitorId: await Analytics.visitorId());
@@ -262,8 +266,16 @@ class _ComposerState extends State<LiveComposer> {
       _body.clear();
       if (mounted) FocusScope.of(context).unfocus();
     } catch (e) {
-      final wait = e.toString().contains('Patientez');
-      messenger?.showSnackBar(SnackBar(content: Text(wait ? 'Patientez quelques secondes avant un nouveau message.' : 'Message non envoyé. Vérifiez votre connexion.')));
+      // Messages du contrôle automatique (base de données) : on les montre tels quels.
+      final msg = e.toString();
+      const known = [
+        'Patientez quelques secondes avant un nouveau message.',
+        'Votre message contient des mots non autorisés.',
+        'Les liens ne sont pas autorisés dans les commentaires.',
+        'Vous ne pouvez plus publier de commentaires.',
+      ];
+      final hit = known.where(msg.contains);
+      messenger?.showSnackBar(SnackBar(content: Text(hit.isNotEmpty ? hit.first : 'Message non envoyé. Vérifiez votre connexion.')));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -364,6 +376,7 @@ class _Bubble extends StatelessWidget {
             child: Text(comment.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 12, color: AppColors.sunYellow)),
           ),
           Text(DateFormat('HH:mm').format(comment.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          CommentMoreButton(comment: comment),
         ]),
         const SizedBox(height: 3),
         Text(comment.body, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.35)),

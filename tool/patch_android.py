@@ -3,7 +3,8 @@
 - Nom affiché : « Conacce Afrique »
 - Permissions : internet, audio en arrière-plan, notifications
 - Activité audio_service (lecture écran verrouillé)
-- Lien de retour de connexion : com.conacce.tv://login-callback
+- Signature « Play Store » si le fichier android/key.properties existe (sinon signature d'essai)
+- Version Android ciblée : au moins Android 16 (API 36), exigée par Google Play
 - Android TV : bannière, lancement depuis l'accueil du téléviseur, sans écran tactile
 Le script peut être relancé : il ne duplique rien.
 """
@@ -30,14 +31,7 @@ xml = xml.replace('android:label="conacce_tv"', 'android:label="Conacce Afrique"
 # Activité compatible lecture audio en arrière-plan
 xml = xml.replace('android:name=".MainActivity"', 'android:name="com.ryanheise.audioservice.AudioServiceActivity"', 1)
 
-deep_link = """            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="com.conacce.tv" android:host="login-callback"/>
-            </intent-filter>
-        </activity>"""
-xml = xml.replace("        </activity>", deep_link, 1)
+# (L'appli ne demande aucun compte : pas de lien de retour de connexion.)
 
 services = """        <service android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"
@@ -82,7 +76,12 @@ banner_dir = Path("android/app/src/main/res/drawable-xhdpi")
 banner_dir.mkdir(parents=True, exist_ok=True)
 (banner_dir / "tv_banner.png").write_bytes(Path("assets/icon/tv-banner.png").read_bytes())
 
-for needle in ("AudioServiceActivity", "login-callback", "MediaButtonReceiver", "android.permission.INTERNET",
+# Tablettes (Android 16) : l'appli garde sa mise en page téléphone, sans être étirée.
+xml = xml.replace("<application", '<application\n        android:appCategory="video"', 1)
+xml = xml.replace("    </application>", """        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true"/>
+    </application>""", 1)
+
+for needle in ("AudioServiceActivity", "MediaButtonReceiver", "android.permission.INTERNET",
                "LEANBACK_LAUNCHER", "android.software.leanback", "tv_banner"):
     if needle not in xml:
         raise SystemExit(f"Échec : « {needle} » n'a pas pu être ajouté au manifest.")
@@ -119,3 +118,59 @@ if src.exists():
             pre = Path(f"assets/icon/android-{d}.png")
             shutil.copyfile(pre if pre.exists() else src, target)
     print("Icône Conacce TV installée.")
+
+# ─── Version ciblée et signature pour Google Play ───
+SIGNING_KTS = """
+    signingConfigs {
+        create("release") {
+            val keyFile = rootProject.file("key.properties")
+            if (keyFile.exists()) {
+                val props = java.util.Properties()
+                keyFile.inputStream().use { props.load(it) }
+                storeFile = rootProject.file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
+    }
+    buildTypes {"""
+SIGNING_GROOVY = """
+    signingConfigs {
+        release {
+            def keyFile = rootProject.file("key.properties")
+            if (keyFile.exists()) {
+                def props = new Properties()
+                keyFile.withInputStream { props.load(it) }
+                storeFile rootProject.file(props.getProperty("storeFile"))
+                storePassword props.getProperty("storePassword")
+                keyAlias props.getProperty("keyAlias")
+                keyPassword props.getProperty("keyPassword")
+            }
+        }
+    }
+    buildTypes {"""
+import re
+for name in ("android/app/build.gradle.kts", "android/app/build.gradle"):
+    g = Path(name)
+    if not g.exists():
+        continue
+    t = g.read_text(encoding="utf-8")
+    if "key.properties" not in t:
+        kts = name.endswith(".kts")
+        t = t.replace("    buildTypes {", SIGNING_KTS if kts else SIGNING_GROOVY, 1)
+        if kts:
+            t = re.sub(r'signingConfig = signingConfigs\.getByName\("debug"\)',
+                       'signingConfig = if (rootProject.file("key.properties").exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")', t, count=1)
+            t = re.sub(r"compileSdk = flutter\.compileSdkVersion", "compileSdk = maxOf(36, flutter.compileSdkVersion)", t, count=1)
+            t = re.sub(r"targetSdk = flutter\.targetSdkVersion", "targetSdk = maxOf(36, flutter.targetSdkVersion)", t, count=1)
+        else:
+            t = re.sub(r"signingConfig signingConfigs\.debug",
+                       'signingConfig rootProject.file("key.properties").exists() ? signingConfigs.release : signingConfigs.debug', t, count=1)
+            t = re.sub(r"compileSdk(Version)? flutter\.compileSdkVersion", "compileSdkVersion Math.max(36, flutter.compileSdkVersion)", t, count=1)
+            t = re.sub(r"targetSdk(Version)? flutter\.targetSdkVersion", "targetSdkVersion Math.max(36, flutter.targetSdkVersion)", t, count=1)
+        if "key.properties" not in t or "36" not in t:
+            raise SystemExit(f"Échec : signature ou version ciblée non ajoutée dans {name}.")
+        g.write_text(t, encoding="utf-8")
+    print(f"Signature Play Store et Android 16 (API 36) configurés dans {name}.")
+    break

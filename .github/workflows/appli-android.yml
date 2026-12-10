@@ -1,6 +1,14 @@
-# Fabrique l'appli Android de Conacce TV (fichier .apk à installer sur un téléphone pour les essais).
-# Lien direct (à ouvrir sur le téléphone) :
+# Fabrique l'appli Android de Conacce Afrique :
+#  • un fichier .apk d'essai à installer directement sur un téléphone ou un téléviseur ;
+#  • un fichier .aab, le format demandé par Google Play.
+# Lien direct de l'APK d'essai (à ouvrir sur le téléphone) :
 # https://github.com/mandengarnold20-ctrl/conacce-tv/releases/download/essai-android/conacce-tv-essai.apk
+#
+# Signature Play Store : ajouter dans GitHub › Settings › Secrets and variables › Actions
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Envoi automatique vers Google Play (test interne), facultatif :
+#   PLAY_SERVICE_ACCOUNT_JSON
+# Sans ces secrets, tout fonctionne quand même : les fichiers sont signés avec une clé d'essai.
 # Cette fabrication est indépendante du site web : si elle échoue, le site continue d'être publié.
 name: Appli Android Conacce TV
 
@@ -25,6 +33,11 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Numéro de version Android : augmente à chaque fabrication (Google Play l'exige).
+      BUILD_NUMBER: ${{ github.run_number }}
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,18 +50,48 @@ jobs:
           cache: true
       - name: Créer le dossier Android
         run: flutter create . --org com.conacce --project-name conacce_tv --platforms android
-      - name: Réglages Android (nom, icône, audio en arrière-plan)
+      - name: Réglages Android (nom, icône, audio en arrière-plan, Android 16, signature)
         run: python3 tool/patch_android.py
+      - name: Clé de signature Play Store
+        if: env.HAS_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > android/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KS_ALIAS"
+            echo "keyPassword=${KS_KEY_PASS:-$KS_PASS}"
+          } > android/key.properties
+          echo "Clé Play Store installée."
+      - name: Embarquer la police Poppins (même rendu que sur iPhone, même sans internet)
+        run: |
+          mkdir -p assets/google_fonts
+          for w in Regular Medium SemiBold Bold ExtraBold Black; do
+            curl -fsSL -o assets/google_fonts/Poppins-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$w.ttf || rm -f assets/google_fonts/Poppins-$w.ttf
+          done
+          ls assets/google_fonts
       - name: Télécharger les dépendances
         run: flutter pub get
       - name: Fabriquer l'APK d'essai
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number=$BUILD_NUMBER
+      - name: Fabriquer le fichier Google Play (.aab)
+        run: flutter build appbundle --release --build-number=$BUILD_NUMBER
       - name: Renommer
-        run: cp build/app/outputs/flutter-apk/app-release.apk conacce-tv-essai.apk
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk conacce-tv-essai.apk
+          cp build/app/outputs/bundle/release/app-release.aab conacce-afrique-play.aab
+
       - uses: actions/upload-artifact@v4
         with:
-          name: conacce-tv-android
-          path: conacce-tv-essai.apk
+          name: conacce-afrique-android
+          path: |
+            conacce-tv-essai.apk
+            conacce-afrique-play.aab
           retention-days: 30
       - name: Lien fixe de téléchargement (toujours la dernière version d'essai)
         env:
@@ -56,3 +99,46 @@ jobs:
         run: |
           gh release delete essai-android --yes --cleanup-tag || true
           gh release create essai-android conacce-tv-essai.apk --prerelease --title "Conacce TV — version d'essai Android" --notes "Dernière version d'essai de l'appli Android. Ouvrir ce lien sur le téléphone : https://github.com/mandengarnold20-ctrl/conacce-tv/releases/download/essai-android/conacce-tv-essai.apk"
+
+
+      - name: Contrôle des règles Google Play
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          OK=1
+          {
+            echo "## Contrôle des règles Google Play"
+            echo
+            echo "| Règle | Résultat |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          TARGET=$("$BT/aapt2" dump badging conacce-tv-essai.apk | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p")
+          VCODE=$("$BT/aapt2" dump badging conacce-tv-essai.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          if [ "${TARGET:-0}" -ge 36 ]; then echo "| Cible Android 16 (API 36) | ✅ API $TARGET |" >> "$GITHUB_STEP_SUMMARY"; else echo "| Cible Android 16 (API 36) | ❌ API $TARGET |" >> "$GITHUB_STEP_SUMMARY"; OK=0; fi
+          echo "| Numéro de version | $VCODE |" >> "$GITHUB_STEP_SUMMARY"
+          # Pages mémoire de 16 Ko (obligatoire pour les nouvelles applis).
+          if "$BT/zipalign" -c -P 16 -v 4 conacce-tv-essai.apk > zipalign.txt 2>&1; then
+            echo "| Compatible pages de 16 Ko (fichier) | ✅ |" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "| Compatible pages de 16 Ko (fichier) | ❌ voir le journal |" >> "$GITHUB_STEP_SUMMARY"; OK=0; tail -20 zipalign.txt
+          fi
+          rm -rf so && mkdir so && unzip -q -o conacce-tv-essai.apk 'lib/arm64-v8a/*' -d so || true
+          BAD=""
+          for f in so/lib/arm64-v8a/*.so; do
+            [ -f "$f" ] || continue
+            if readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | grep -qvE '^0x(4000|8000|10000)$'; then BAD="$BAD $(basename "$f")"; fi
+          done
+          if [ -z "$BAD" ]; then echo "| Compatible pages de 16 Ko (bibliothèques) | ✅ |" >> "$GITHUB_STEP_SUMMARY"; else echo "| Compatible pages de 16 Ko (bibliothèques) | ❌$BAD |" >> "$GITHUB_STEP_SUMMARY"; OK=0; fi
+          PERMS=$("$BT/aapt2" dump permissions conacce-tv-essai.apk | sed -n "s/.*name='\([^']*\)'.*/\1/p" | sed 's/android.permission.//' | tr '\n' ' ')
+          echo "| Autorisations demandées | $PERMS |" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$HAS_KEY" = "true" ]; then echo "| Signature | ✅ clé Play Store |" >> "$GITHUB_STEP_SUMMARY"; else echo "| Signature | ⚠️ clé d'essai (ajouter la clé Play Store avant l'envoi) |" >> "$GITHUB_STEP_SUMMARY"; fi
+          [ "$OK" = 1 ] || { echo "Une règle Google Play n'est pas respectée (voir le résumé)."; exit 1; }
+
+      - name: Envoi vers Google Play (test interne, brouillon)
+        if: env.HAS_PLAY == 'true' && env.HAS_KEY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.conacce.conacce_tv
+          releaseFiles: conacce-afrique-play.aab
+          track: internal
+          status: draft

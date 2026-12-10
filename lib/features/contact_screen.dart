@@ -10,6 +10,7 @@ import '../core/widgets/responsive.dart';
 import '../data/countries.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
+import 'comment_actions.dart';
 
 void openContact(BuildContext context) {
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContactScreen()));
@@ -87,6 +88,8 @@ class ContactScreen extends ConsumerWidget {
                     style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.5)),
                 const SizedBox(height: 14),
                 _MessageForm(prayerIntro: settings.text('prayer_intro', 'Confiez-nous votre sujet de prière : l’équipe priera pour vous. Votre demande reste privée.')),
+                const SizedBox(height: 32),
+                const AppAboutSection(),
               ]),
             ),
           ],

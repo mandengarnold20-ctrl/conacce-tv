@@ -1,0 +1,115 @@
+# Fabrique l'appli iPhone de Conacce Afrique sur un Mac de GitHub (Xcode 26, exigé par Apple depuis avril 2026).
+#  • À chaque modification : vérifie que l'appli iPhone se fabrique sans erreur.
+#  • Dès que le compte Apple Developer est relié : signe l'appli et l'envoie sur TestFlight / App Store Connect.
+#
+# Pour relier le compte Apple, ajouter dans GitHub › Settings › Secrets and variables › Actions :
+#   APPLE_TEAM_ID            (identifiant d'équipe, 10 caractères)
+#   APP_STORE_CONNECT_KEY_ID (identifiant de la clé API App Store Connect, rôle « Admin »)
+#   APP_STORE_CONNECT_ISSUER_ID
+#   APP_STORE_CONNECT_KEY_P8 (contenu du fichier AuthKey_XXXX.p8)
+name: Appli iPhone Conacce Afrique
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'tool/patch_ios.py'
+      - '.github/workflows/appli-iphone.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      HAS_APPLE: ${{ secrets.APP_STORE_CONNECT_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Vérifier Xcode 26 (exigé par Apple)
+        run: |
+          xcodebuild -version
+          v=$(xcodebuild -version | head -1 | awk '{print $2}' | cut -d. -f1)
+          [ "$v" -ge 26 ] || { echo "Xcode 26 ou plus récent est exigé par Apple (trouvé : $v)."; exit 1; }
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Créer le dossier iPhone
+        run: flutter create . --org com.conacce --project-name conacce_tv --platforms ios
+      - name: Réglages iPhone (nom, audio en arrière-plan, icône, confidentialité)
+        run: python3 tool/patch_ios.py
+      - name: Embarquer la police Poppins
+        run: |
+          mkdir -p assets/google_fonts
+          for w in Regular Medium SemiBold Bold ExtraBold Black; do
+            curl -fsSL -o assets/google_fonts/Poppins-$w.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$w.ttf || rm -f assets/google_fonts/Poppins-$w.ttf
+          done
+      - name: Télécharger les dépendances
+        run: flutter pub get
+      - name: Fabriquer l'appli iPhone (vérification, sans signature)
+        run: flutter build ios --release --no-codesign --build-number=$BUILD_NUMBER
+      - name: Contrôle des règles de l'App Store
+        run: |
+          P=ios/Runner/Info.plist
+          r() { /usr/libexec/PlistBuddy -c "Print :$1" "$P" 2>/dev/null || echo "—"; }
+          {
+            echo "## Contrôle des règles de l'App Store"
+            echo
+            echo "| Point | Valeur |"
+            echo "|---|---|"
+            echo "| Xcode | $(xcodebuild -version | head -1) |"
+            echo "| SDK iOS | $(xcrun --sdk iphoneos --show-sdk-version) |"
+            echo "| Identifiant | $(grep -m1 'PRODUCT_BUNDLE_IDENTIFIER = ' ios/Runner.xcodeproj/project.pbxproj | sed 's/.*= //; s/;//') |"
+            echo "| Nom affiché | $(r CFBundleDisplayName) |"
+            echo "| Numéro de version | $BUILD_NUMBER |"
+            echo "| Audio en arrière-plan | $(r UIBackgroundModes:0) |"
+            echo "| Chiffrement non standard | $(r ITSAppUsesNonExemptEncryption) |"
+            echo "| Manifeste de confidentialité | $( [ -f ios/Runner/PrivacyInfo.xcprivacy ] && echo ✅ || echo ❌ ) |"
+            echo "| Appareils | iPhone |"
+            if [ "$HAS_APPLE" = "true" ]; then echo "| Compte Apple | ✅ relié : envoi vers TestFlight |"; else echo "| Compte Apple | ⚠️ pas encore relié : fabrication de vérification seulement |"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -f ios/Runner/PrivacyInfo.xcprivacy ]
+
+      - name: Signer et envoyer vers TestFlight
+        if: env.HAS_APPLE == 'true'
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          KEY_DIR="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$KEY_DIR"
+          printf '%s\n' "$KEY_P8" > "$KEY_DIR/AuthKey_$KEY_ID.p8"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_DIR/AuthKey_$KEY_ID.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          cd ios
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
+          echo "| Envoi | ✅ version $BUILD_NUMBER envoyée sur App Store Connect (visible dans TestFlight après traitement) |" >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$KEY_DIR/AuthKey_$KEY_ID.p8"
