@@ -9,7 +9,7 @@
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
@@ -633,6 +633,144 @@
   .tp .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .tp .row input { flex: 1; min-width: 180px; }
   .tp-list { display: grid; gap: 6px; } .tp-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,.04); }
   .tp-item .t { display: grid; } .tp-item small { color: #9AA6DA; font-size: 11.5px; }
+  /* ═══ Design « me tv » : rail d'icônes, barre du haut, cartes — sur le fond de l'affiche ═══ */
+  :root { --mt-bg: #050A3A; --mt-panel: rgba(8,13,70,.72); --mt-panel2: rgba(16,24,110,.78); --mt-line: rgba(255,255,255,.10); --mt-line2: rgba(255,255,255,.18);
+          --mt-txt: #EEF1FF; --mt-mut: #A9B3E6; --mt-dim: #7480BD; --mt-grad: linear-gradient(135deg, #F9CA22, #FD9113 55%, #FA5304);
+          --mt-font: 'Outfit', Poppins, system-ui, sans-serif; --mt-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  body { font-family: var(--mt-font); background: var(--mt-bg); color: var(--mt-txt); -webkit-font-smoothing: antialiased; }
+  #mt-bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -2; display: block; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+
+  /* Boutons et champs */
+  .btn { font-family: var(--mt-font); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 11px;
+         font-weight: 600; font-size: 14px; background: var(--mt-panel2); border: 1px solid var(--mt-line2); color: var(--mt-txt); transition: .15s; }
+  .btn:hover { border-color: #F9CA22; background: rgba(28,38,150,.85); }
+  .btn.primary { background: var(--mt-grad); border: none; color: #0B1463; font-weight: 700; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--mt-mut); }
+  .btn.ghost:hover { color: #fff; background: var(--mt-panel2); }
+  .btn.small { min-height: 32px; padding: 0 11px; font-size: 13px; border-radius: 9px; }
+  .btn.danger { color: #FF8A84; } .btn.danger:hover { border-color: #F2120F; background: rgba(242,18,15,.14); }
+  input, select, textarea { font-family: var(--mt-font); min-height: 42px; padding: 0 13px; border-radius: 11px; background: rgba(4,8,46,.72); border: 1px solid var(--mt-line2); color: var(--mt-txt); }
+  textarea { padding: 10px 13px; min-height: 90px; }
+  input[type=checkbox], input[type=radio], input[type=range] { min-height: 0; padding: 0; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #F9CA22; box-shadow: 0 0 0 3px rgba(249,202,34,.22); }
+  select option { background: #0A1060; }
+
+  /* Connexion */
+  .login { background: rgba(8,13,70,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--mt-line2); border-radius: 22px;
+           padding: 34px 30px 30px; box-shadow: 0 30px 80px rgba(0,0,0,.5); position: relative; overflow: hidden; }
+  .login::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--mt-grad); }
+  .login h1 { font-family: var(--mt-font); font-size: 14px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--mt-mut); }
+  .login .logo { width: 200px; }
+
+  /* Structure */
+  .mt { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: 64px auto; min-height: 100vh; }
+  .mt-rail { grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: rgba(4,8,46,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+             border-right: 1px solid var(--mt-line); display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 4px; z-index: 40; scrollbar-width: none; }
+  .mt-rail::-webkit-scrollbar { display: none; }
+  .mt-mark { width: 54px; height: 54px; border-radius: 15px; display: grid; place-items: center; margin-bottom: 12px; background: #fff; overflow: hidden; flex: none; }
+  .mt-mark img { width: 46px; height: auto; display: block; }
+  .mt-nav { font-family: var(--mt-font); width: 66px; min-height: 62px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+            color: var(--mt-dim); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; position: relative; transition: .15s; background: none; border: none; cursor: pointer; flex: none; padding: 6px 2px; text-align: center; line-height: 1.15; }
+  .mt-nav svg { width: 22px; height: 22px; }
+  .mt-nav:hover { color: #fff; background: rgba(255,255,255,.06); }
+  .mt-nav.on { color: #fff; background: rgba(31,40,198,.55); }
+  .mt-nav.on::before { content: ""; position: absolute; left: -9px; top: 16px; bottom: 16px; width: 4px; border-radius: 4px; background: var(--mt-grad); }
+  .mt-rail .sp { flex: 1; }
+  .mt-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; padding: 0 24px; border-bottom: 1px solid var(--mt-line);
+            background: rgba(4,8,46,.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); min-width: 0; }
+  .mt-top .logo-shine { width: 104px; flex: none; }
+  .mt-top h2 { font-family: var(--mt-font); font-size: 17px; font-weight: 500; color: var(--mt-mut); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-top h2 b { color: #fff; font-weight: 700; }
+  .mt-top .sp { flex: 1; }
+  .mt-status { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+               text-transform: uppercase; border: 1px solid var(--mt-line2); background: var(--mt-panel); white-space: nowrap; }
+  .mt-status i { width: 9px; height: 9px; border-radius: 50%; background: var(--mt-dim); }
+  .mt-status.playing { border-color: rgba(242,18,15,.55); color: #FF9A94; } .mt-status.playing i { background: #F2120F; box-shadow: 0 0 0 4px rgba(242,18,15,.25); animation: pulse 1.6s infinite; }
+  .mt-status.paused { color: #FFB020; } .mt-status.paused i { background: #FFB020; }
+  .mt-clock { font-family: var(--mt-mono); font-size: 15px; color: var(--mt-mut); letter-spacing: .04em; }
+  .mt-link { color: var(--mt-mut); text-decoration: none; font-size: 13.5px; font-weight: 500; white-space: nowrap; } .mt-link:hover { color: #F9CA22; }
+  .mt-who { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 999px; border: 1px solid var(--mt-line2); background: var(--mt-panel); white-space: nowrap; }
+  .mt-who .av { width: 30px; height: 30px; border-radius: 50%; background: var(--mt-grad); display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #0B1463; }
+  .mt-who span { font-size: 13.5px; font-weight: 600; line-height: 1.2; } .mt-who small { display: block; font-size: 11px; color: var(--mt-dim); font-weight: 500; }
+  .mt-col { min-width: 0; }
+  .mt-tabs { display: flex; gap: 6px; padding: 16px 24px 0; flex-wrap: wrap; }
+  .mt-tab { font-family: var(--mt-font); height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid var(--mt-line); background: var(--mt-panel); color: var(--mt-mut);
+            font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .mt-tab:hover { color: #fff; border-color: var(--mt-line2); }
+  .mt-tab.on { background: #fff; color: #0B1463; border-color: #fff; }
+  .mt main { max-width: 1240px; padding: 22px 24px 60px; }
+
+  /* En-têtes de page et cartes */
+  .mt .head { align-items: flex-end; border: none; padding: 0; margin-bottom: 18px; }
+  .mt .head h1 { font-family: var(--mt-font); font-size: 26px; font-weight: 700; letter-spacing: -.01em; text-transform: none; font-style: normal; }
+  .mt .intro { color: var(--mt-mut); font-size: 14px; margin-top: 4px; }
+  .mt .list { border: 1px solid var(--mt-line); border-radius: 14px; background: linear-gradient(180deg, rgba(16,24,110,.62), rgba(8,13,70,.72)); backdrop-filter: blur(6px); }
+  .mt .item { border-bottom: 1px solid rgba(255,255,255,.07); padding: 12px 16px; }
+  .mt .item .thumb { border-radius: 10px; }
+  .mt .item .s { color: var(--mt-mut); }
+  .mt .panel, .mt .stat, .mt .empty { border-radius: 14px; border: 1px solid var(--mt-line); background: linear-gradient(180deg, rgba(16,24,110,.62), rgba(8,13,70,.72)); backdrop-filter: blur(6px); }
+  .mt .panel h2 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--mt-mut); font-weight: 700; margin-bottom: 14px; }
+  .mt .stat .n { font-family: var(--mt-font); font-weight: 700; font-size: 32px; }
+  .mt .stat .l { color: var(--mt-mut); }
+  .mt .stat.hl { background: var(--mt-grad); border: none; }
+  .mt .note { border-radius: 12px; border: 1px solid rgba(249,202,34,.3); border-left: 4px solid #F9CA22; background: rgba(249,202,34,.08); }
+  .mt .check { border-radius: 11px; background: var(--mt-panel); border: 1px solid var(--mt-line); }
+  .mt .badge { border-radius: 6px; }
+  .drawer { background: rgba(6,10,58,.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-left: 1px solid var(--mt-line2); }
+  .drawer header h2 { font-family: var(--mt-font); font-size: 18px; font-weight: 700; }
+  .fld > label { color: var(--mt-mut); font-size: 13px; font-weight: 500; }
+  .up { border-radius: 12px; border-color: var(--mt-line2); background: rgba(4,8,46,.4); }
+  #toast { border-radius: 12px; font-family: var(--mt-font); }
+
+  /* Studio dans le nouveau cadre : la barre et le menu du studio laissent la place au cadre commun */
+  .mt .st { background: transparent; min-height: 0; font-family: var(--mt-font); }
+  .mt .st-top { display: none; }
+  .mt .st-body { flex-direction: column; flex-wrap: nowrap; }
+  .mt .st-rail { flex: none; max-width: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 16px 24px 0; background: none; border: none; }
+  .mt .st-rail .st-nav:not(.sub), .mt .st-rail .grow { display: none; }
+  .mt .st-rail .st-nav.sub { display: inline-flex; height: 36px; min-height: 36px; padding: 0 15px; border-radius: 10px; border: 1px solid var(--mt-line); background: var(--mt-panel); color: var(--mt-mut); font-size: 13.5px; font-weight: 600; white-space: nowrap; flex: none; align-items: center; }
+  .mt .st-rail .st-nav.sub:hover { color: #fff; border-color: var(--mt-line2); }
+  .mt .st-reserve { flex-direction: row; align-items: center; gap: 10px; padding: 6px 14px; margin-left: auto; border-radius: 10px; background: var(--mt-panel); }
+  .mt .st-reserve b { font-size: 15px; }
+  .mt .st-main { padding: 16px 24px 50px; }
+
+  /* Biographie */
+  .bio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .bio-step { display: grid; grid-template-columns: 120px 1fr auto; gap: 14px; align-items: start; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .bio-step:last-child { border-bottom: none; }
+  .bio-step .ph, .bio-gal .ph, .bio-por .ph { width: 100%; aspect-ratio: 4/5; border-radius: 10px; background: rgba(4,8,46,.6) center/cover no-repeat; border: 1px solid var(--mt-line); }
+  .bio-step .ph { aspect-ratio: 4/3; }
+  .bio-step .f { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
+  .bio-step .f textarea { grid-column: 1 / -1; min-height: 60px; }
+  .bio-step .f input:nth-child(3) { grid-column: 1 / -1; }
+  .bio-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .bio-gal > div, .bio-por > div { display: grid; gap: 6px; }
+  .bio-por { display: grid; grid-template-columns: repeat(2, minmax(0, 180px)); gap: 14px; }
+  .bio-sec { margin-bottom: 18px; padding: 18px; }
+  .bio-stat { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; margin-bottom: 8px; }
+  .bio-para { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px; }
+  .bio-save { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; padding: 14px 0; background: linear-gradient(180deg, transparent, rgba(4,8,46,.9) 40%); }
+
+  @media (max-width: 860px) {
+    .mt { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px auto; padding-bottom: 76px; }
+    .mt-rail { grid-row: auto; position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: 72px; flex-direction: row; overflow-x: auto; overflow-y: hidden;
+               padding: 5px 8px; border-right: none; border-top: 1px solid var(--mt-line); justify-content: flex-start; }
+    .mt-mark, .mt-rail .sp { display: none; }
+    .mt-nav { min-height: 60px; width: 64px; }
+    .mt-nav.on::before { left: 18px; right: 18px; top: -5px; bottom: auto; width: auto; height: 3px; }
+    .mt-top { padding: 0 14px; gap: 10px; }
+    .mt-top h2, .mt-link, .mt-who span { display: none; }
+    .mt-tabs, .mt .st-rail { padding: 12px 14px 0; overflow-x: auto; flex-wrap: nowrap; }
+    .mt main, .mt .st-main { padding: 16px 14px 40px; }
+    .bio-grid, .bio-step { grid-template-columns: 1fr; }
+    .mt .st-reserve { display: none; }
+    .mt .item[style*="grid-template-columns:auto 1fr auto"] { grid-template-columns: 1fr !important; }
+    .mt .item label[style*="min-width:230px"] { min-width: 0 !important; }
+  }
+  @media (max-width: 480px) { .mt-clock { display: none; } }
+  .mt.studio main { max-width: none; padding: 0; }
 </style>
 </head>
 <body>
@@ -773,7 +911,7 @@ const isFb = u => /(facebook\.com|fb\.watch)/i.test(String(u || ''));
 const flag = c => (c && /^[A-Z]{2}$/.test(c)) ? String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65)) : '';
 const EVENT_KINDS = [['evenement', 'Événement'], ['annonce', 'Annonce']];
 const EVENT_ORGS = [['conacce', 'CCA (Conacce)'], ['ccc', 'CCC'], ['ciu', 'CIU'], ['kanodi', 'Kanodi']];
-const TARGETS = [['none', 'Rien (simple affiche)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['videos', 'L’onglet Vidéos'], ['ccc', 'La page CCC'], ['ciu', 'La page CIU'], ['kanodi', 'La page Kanodi'], ['agenda', 'L’agenda et les annonces'], ['music', 'La musique'], ['contact', 'La page Contact'], ['sermon', 'Une vidéo précise'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
+const TARGETS = [['none', 'Rien (simple affiche)'], ['bio', 'La page du Général (biographie)'], ['live', 'La TV en direct'], ['radio', 'Radio Dunamis FM'], ['videos', 'L’onglet Vidéos'], ['ccc', 'La page CCC'], ['ciu', 'La page CIU'], ['kanodi', 'La page Kanodi'], ['agenda', 'L’agenda et les annonces'], ['music', 'La musique'], ['contact', 'La page Contact'], ['sermon', 'Une vidéo précise'], ['work', 'Une Œuvre d’Or'], ['url', 'Un lien internet']];
 const BN_SIDES = [['right', 'Fondu + textes à droite'], ['left', 'Fondu + textes à gauche'], ['none', 'Juste la bannière']];
 const TARGET_REF = { sermon: 'sermons', work: 'works' };
 const PLATFORMS = { android: 'Android', ios: 'iPhone', web: 'Site web', desktop: 'Ordinateur', tv: 'TV', autre: 'Autre' };
@@ -1889,6 +2027,7 @@ async function showBanners() {
 // Les parties de l'accueil, dans l'ordre par défaut. Les clés sont lues par l'appli.
 const HOME_PARTS = [
   ['banner', 'Bannière défilante', 'Les bannières du menu « Bannières ».'],
+  ['bio', 'Le Général d’Afrique', 'La carte qui présente le Général et ouvre sa biographie.'],
   ['une', 'À la une', 'Les vidéos choisies dans « À la une (accueil) ».'],
   ['forts', 'Temps forts', 'Les vidéos de la catégorie « Temps forts ».'],
   ['tv', 'En ce moment sur Conacce TV', 'Le programme en cours et le suivant.'],
@@ -1902,7 +2041,11 @@ const HOME_PARTS = [
 ];
 const homeLayout = saved => {
   const list = Array.isArray(saved) ? saved.filter(x => x && HOME_PARTS.some(p => p[0] === x.k)) : [];
-  for (const [k] of HOME_PARTS) if (!list.some(x => x.k === k)) list.push({ k, on: true });
+  HOME_PARTS.forEach(([k], i) => {
+    if (list.some(x => x.k === k)) return;
+    const prev = i ? list.findIndex(x => x.k === HOME_PARTS[i - 1][0]) : -1;
+    list.splice(prev + 1, 0, { k, on: true });
+  });
   return list;
 };
 
@@ -4635,8 +4778,243 @@ async function showTeam() {
   loadTeam(); loadLog(); loadBackups();
 }
 
+// ─── Fond « Ladder Up » (même dessin que l'appli : dégradé, rubans nets, grain de sable) ───
+const RIB = [
+  [[-.02,-.05],[.02,.03],[.063,.062],[.115,.075],[.22,.08],[.32,.072],[.43,.05],[.53,.02],[.63,.007],[.72,0],[.85,-.02],[.95,-.08]],
+  [[.975,-.05],[.985,.02],[.985,.085],[.965,.16],[.935,.216],[.922,.275],[.94,.313],[.965,.345],[1.0,.39],[1.06,.44]],
+  [[-.08,.30],[0,.337],[.015,.40],[.02,.45],[.01,.51],[-.005,.55],[-.08,.58]],
+  [[-.05,.78],[0,.81],[.05,.84],[.1,.842],[.2,.832],[.3,.813],[.4,.789],[.5,.765],[.6,.74],[.7,.712],[.78,.684],[.835,.687],[.875,.713],[.897,.762],[.898,.815],[.885,.865],[.865,.92],[.84,.97],[.835,1.06]],
+];
+let RIB_TEX = null;
+function ribTex() {
+  if (RIB_TEX) return RIB_TEX;
+  const s0 = document.createElement('canvas'); s0.width = s0.height = 128;
+  const x = s0.getContext('2d'), im = x.createImageData(128, 128);
+  const g = () => { let s = 0; for (let i = 0; i < 4; i++) s += Math.random(); return (s - 2) * 1.732; }; // ~N(0,1)
+  for (let i = 0; i < im.data.length; i += 4) {
+    const n = g() * 8;
+    im.data[i] = Math.max(0, 17 + n); im.data[i + 1] = Math.max(0, 27 + n); im.data[i + 2] = Math.max(0, 50 + n); im.data[i + 3] = 255;
+  }
+  x.putImageData(im, 0, 0);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const cx = c.getContext('2d'); cx.imageSmoothingEnabled = true; cx.drawImage(s0, 0, 0, 256, 256);
+  // grain discret du fond
+  const d = document.createElement('canvas'); d.width = d.height = 256;
+  const y = d.getContext('2d'), jm = y.createImageData(256, 256);
+  for (let i = 0; i < jm.data.length; i += 4) { const n = g() * 2.2; const v = n > 0 ? 255 : 0; jm.data[i] = jm.data[i + 1] = jm.data[i + 2] = v; jm.data[i + 3] = Math.min(255, Math.abs(n) / 255 * 255 * 1.4); }
+  y.putImageData(jm, 0, 0);
+  return RIB_TEX = [c, d];
+}
+function drawRibbons(ctx, w, h, v) {
+  const lg = ctx.createLinearGradient(0, 0, 0, h);
+  lg.addColorStop(0, '#050C55'); lg.addColorStop(.45, '#070D76'); lg.addColorStop(.68, '#080D94'); lg.addColorStop(1, '#0404AE');
+  ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
+  const r = Math.max(w, h) * .42, rg = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+  rg.addColorStop(0, 'rgba(12,14,175,.95)'); rg.addColorStop(1, 'rgba(12,14,175,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+  const [tex, fine] = ribTex();
+  const t = v * 2 * Math.PI, m = Math.min(w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = ctx.createPattern(tex, 'repeat'); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(30, m * .09);
+  RIB.forEach((pts, k) => {
+    const P = pts.map(([x, y], i) => [w * x + (Math.sin(t + k * 2 + i * .7) - Math.sin(k * 2 + i * .7)) * m * .012, h * y + (Math.cos(t + k * 2 + i * .7) - Math.cos(k * 2 + i * .7)) * m * .01]);
+    ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+      ctx.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]);
+    }
+    ctx.stroke();
+  });
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = ctx.createPattern(fine, 'repeat'); ctx.fillRect(0, 0, w, h);
+}
+
+(function posterBackground() {
+  const c = document.createElement('canvas'); c.id = 'mt-bg'; c.setAttribute('aria-hidden', 'true');
+  document.body.prepend(c);
+  const ctx = c.getContext('2d');
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 0, H = 0, last = 0;
+  const size = () => { const d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; c.width = W * d; c.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  const paint = t => { drawRibbons(ctx, W, H, still ? 0 : (t / 40000) % 1); };
+  size(); paint(0);
+  addEventListener('resize', () => { size(); paint(performance.now()); });
+  if (!still) (function loop(t) { if (t - last > 120 && !document.hidden) { last = t; paint(t); } requestAnimationFrame(loop); })(0);
+})();
+
+// ─── Cadre commun (rail d'icônes + barre du haut), façon me tv ───
+const MT_ICON = {
+  studio: '<rect x="2" y="7" width="20" height="13" rx="2"/><path d="m17 2-5 5-5-5"/>',
+  dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  direct: '<circle cx="12" cy="12" r="2.5"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
+  appli: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  general: '<circle cx="12" cy="8" r="5"/><path d="m8.5 12.5-1.5 9 5-3 5 3-1.5-9"/>',
+  contenus: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  echanges: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+  reglages: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  app: '<path d="M14 3h7v7M10 14 21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
+};
+const mtIcon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = MT_ICON[n] || ''; return s; };
+// Groupes du rail : [clé, libellé, icône, pages [clé, nom court]].
+const MT_GROUPS = [
+  ['studio', 'Studio', 'studio', [['regie', 'Studio']]],
+  ['dash', 'Tableau', 'dash', [['dash', 'Tableau de bord']]],
+  ['direct', 'Direct', 'direct', [['live', 'TV en direct'], ['radio', 'Radio Dunamis FM']]],
+  ['general', 'Général', 'general', [['bio', 'Biographie du Général']]],
+  ['appli', 'Appli', 'appli', [['home', 'Accueil'], ['banners', 'Bannières'], ['featured', 'À la une'], ['events', 'Agenda et annonces'], ['orgs', 'CCC · CIU · Kanodi']]],
+  ['contenus', 'Contenus', 'contenus', [['sermons', 'Vidéos'], ['gallery', 'Galerie photo'], ['worship', 'Musique'], ['audio', 'Audio'], ['works', 'Œuvres d’Or']]],
+  ['echanges', 'Échanges', 'echanges', [['wall', 'Commentaires'], ['inbox', 'Messagerie'], ['prayers', 'Sujets de prière']]],
+  ['reglages', 'Réglages', 'reglages', [['settings', 'Réglages et liens'], ['texts', 'Textes et horaires'], ['lock', 'Verrouillage'], ['team', 'Équipe et sauvegarde']]],
+];
+const mtGroupOf = k => MT_GROUPS.find(g => g[3].some(p => p[0] === k)) || MT_GROUPS[0];
+
+function mtShell(user) {
+  const root = $('#root'); root.textContent = '';
+  const groups = can.admin ? MT_GROUPS : MT_GROUPS.slice(0, 1);
+  const rail = h('nav', { class: 'mt-rail', 'aria-label': 'Menu de la régie' },
+    h('div', { class: 'mt-mark' }, h('img', { src: '../assets/assets/images/logo.png', alt: 'Conacce' })),
+    groups.map(([k, l, ic, pages]) => h('button', { class: 'mt-nav', 'data-g': k, title: l, onclick: () => show(pages[0][0]) }, mtIcon(ic), h('span', {}, l))),
+    h('span', { class: 'sp' }),
+    h('a', { class: 'mt-nav', href: '../', target: '_blank', rel: 'noopener', title: 'Voir l’appli', style: 'text-decoration:none' }, mtIcon('app'), h('span', {}, 'Appli')),
+    h('button', { class: 'mt-nav', title: 'Se déconnecter', onclick: async () => { if (window.__leave) { try { window.__leave(); } catch (e) {} window.__leave = null; } await sb.auth.signOut(); me = null; ROLE = null; location.hash = ''; boot(); } }, mtIcon('out'), h('span', {}, 'Sortir')));
+  const page = h('b', {}, '');
+  const status = h('div', { class: 'mt-status' }, h('i'), h('span', {}, '…'));
+  const clock = h('div', { class: 'mt-clock' }, hmsOf(Date.now()));
+  const tabs = h('div', { class: 'mt-tabs hidden' });
+  const top = h('header', { class: 'mt-top' },
+    h('span', { class: 'logo-shine' }, h('img', { src: '../assets/assets/images/logo.png', alt: 'Conacce Afrique' })),
+    h('h2', {}, 'Régie · ', page), h('span', { class: 'sp' }), status, clock,
+    h('div', { class: 'mt-who' }, h('div', { class: 'av' }, initial(myName)), h('span', {}, myName, h('small', {}, ROLE_LABEL[ROLE] || ''))));
+  root.append(h('div', { class: 'mt' }, rail, top, h('div', { class: 'mt-col' }, tabs, h('main', { id: 'main' }))));
+  setInterval(() => { clock.textContent = hmsOf(Date.now()); }, 1000);
+  const setStatus = st => { status.className = 'mt-status ' + (st || ''); status.lastChild.textContent = { playing: 'À l’antenne', paused: 'En pause', stopped: 'Chaîne arrêtée' }[st] || 'Hors antenne'; };
+  const poll = () => sb.from('tv_channel').select('status').eq('id', 1).maybeSingle().then(({ data }) => setStatus(data && data.status)).catch(() => {});
+  poll(); setInterval(poll, 30000);
+  window.__mtSync = key => {
+    const g = mtGroupOf(key);
+    rail.querySelectorAll('.mt-nav[data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === g[0]));
+    const pg = g[3].find(p => p[0] === key);
+    page.textContent = pg ? pg[1] : '';
+    document.title = (pg ? pg[1] + ' · ' : '') + 'Régie Conacce';
+    tabs.textContent = '';
+    tabs.classList.toggle('hidden', g[3].length < 2);
+    for (const [k, l] of g[3]) tabs.append(h('button', { class: 'mt-tab' + (k === key ? ' on' : ''), onclick: () => show(k) }, l));
+  };
+  if (!can.admin) return show('regie');
+  const start = location.hash.slice(1);
+  show(MT_GROUPS.some(g => g[3].some(p => p[0] === start)) ? start : 'dash');
+}
+
+// ─── Biographie du Général (page « Général » de l'appli) ───
+const BIO_DEFAULT = {"on": true, "kicker": "Le Général d’Afrique", "name": "Dieunedort N. Kamdem", "title": "Révérend Docteur · Homme de Dieu · Coach en développement personnel", "tagline": "Appelé au ministère à 17 ans, honoré au Cameroun, en Haïti et à Dubaï.", "portrait": "assets/images/bio/portrait_blanc.webp", "portrait2": "assets/images/bio/portrait_noir.webp", "quote": "Le Seigneur m’utilise pour manifester sa miséricorde et sa grandeur.", "quote_by": "Télé Programme Magazine, mai 2016", "paragraphs": ["Le Révérend Docteur Dieunedort Kamdem Nouga, que l’on appelle « le Général de Dieu », est un homme de Dieu camerounais. Il est devenu ministre de Dieu à l’âge de 17 ans.", "Pasteur et coach en management du développement personnel, il préside aussi MILAN GROUP au Cameroun. Son ministère et son action lui ont valu plusieurs distinctions, au Cameroun comme à l’étranger.", "En mai 2016, Télé Programme Magazine lui consacre sa couverture et le présente comme « le pasteur le plus puissant du Cameroun »."], "stats": [{"value": "17 ans", "label": "Son entrée au ministère"}, {"value": "4", "label": "Distinctions reçues"}, {"value": "3", "label": "Continents où il a été honoré"}], "steps": [{"year": "2012", "place": "Cathédrale de la Foi, Yaoundé", "title": "Diplôme d’excellence et prix du Meilleur homme d’Église 2011", "body": "Deux journaux camerounais lui remettent ces deux distinctions le 5 février 2012.", "image": "assets/images/bio/cathedrale_2012.webp"}, {"year": "2012", "place": "Hilton de Yaoundé", "title": "Camer Foundation Awards : meilleur homme de Dieu au Cameroun", "body": "Édition Fotso Victor 2012, en présence des autorités politiques, administratives, diplomatiques et sportives.", "image": "assets/images/bio/camer_2012.webp"}, {"year": "2016", "place": "Cameroun", "title": "À la une de Télé Programme Magazine", "body": "Le numéro hors-série de mai 2016 lui consacre sa couverture : « Le pasteur le plus puissant du Cameroun ».", "image": "assets/images/bio/magazine_2016.webp"}, {"year": "2018", "place": "Haïti", "title": "Distinction honorifique pour l’impact managérial", "body": "Remise par les autorités le 2 juillet 2018, en présence du sénateur de la République d’Haïti, l’Honorable Rony Celestin.", "image": "assets/images/bio/haiti_2018.webp"}, {"year": "2021", "place": "Crowne Plaza Deira, Dubaï", "title": "Dubaï Business Awards : meilleur coach en management du développement personnel en Afrique", "body": "Le 9 avril 2021, parmi une trentaine de lauréats venus d’Afrique, d’Europe, du Canada et des Émirats.", "image": "assets/images/bio/dubai_2021.webp"}], "gallery": ["assets/images/bio/portrait_violet.webp", "assets/images/bio/portrait_blanc.webp", "assets/images/bio/portrait_noir.webp", "assets/images/bio/dubai_2021.webp", "assets/images/bio/haiti_2018.webp", "assets/images/bio/magazine_2016.webp", "assets/images/bio/camer_2012.webp", "assets/images/bio/cathedrale_2012.webp"]};
+const bioSrc = u => !u ? '' : /^assets\//.test(u) ? '../assets/' + u : u;
+async function showBio(arg) {
+  const main = $('#main');
+  const { data, error } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle();
+  if (current !== 'bio') return;
+  main.append(h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Biographie du Général'),
+    h('p', { class: 'intro' }, 'Le contenu de l’onglet « Général » de l’appli : portrait, présentation, chiffres, parcours et photos. Modifiez, puis cliquez sur « Enregistrer ».'))));
+  if (error) return main.append(h('div', { class: 'empty bad' }, friendly(error)));
+  if (data && !('bio' in data)) return main.append(h('div', { class: 'empty bad' }, 'Appliquez d’abord la mise à jour v27 de la base (fichier supabase/migration_v27_biographie.sql).'));
+  const B = JSON.parse(JSON.stringify(Object.assign({}, BIO_DEFAULT, (arg !== 'defaut' && data && data.bio) || {})));
+  for (const k of ['paragraphs', 'stats', 'steps', 'gallery']) if (!Array.isArray(B[k])) B[k] = JSON.parse(JSON.stringify(BIO_DEFAULT[k]));
+  const txt = (k, ph, area) => { const el = h(area ? 'textarea' : 'input', area ? { rows: 2 } : { type: 'text' }); el.placeholder = ph || ''; el.value = B[k] || ''; el.addEventListener('input', () => { B[k] = el.value; }); return el; };
+  const fld = (l, el, help) => h('div', { class: 'fld' }, h('label', {}, l), el, help ? h('div', { class: 'help' }, help) : null);
+  // Choix d'une photo : envoi (réduite) ou lien.
+  const photo = (get, set, ratio) => {
+    const ph = h('div', { class: 'ph' }); if (ratio) ph.style.aspectRatio = ratio;
+    const draw = () => { const u = get(); ph.style.backgroundImage = u ? 'url("' + bioSrc(u) + '")' : 'none'; };
+    const input = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    const pick = h('button', { type: 'button', class: 'btn small' }, 'Changer');
+    pick.addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+      const f = input.files[0]; input.value = ''; if (!f) return;
+      pick.disabled = true; pick.textContent = 'Envoi…';
+      try { set(await upload('images', await shrinkImage(f, 1600), p => { pick.textContent = Math.round(p * 100) + ' %'; })); draw(); toast('Photo envoyée : pensez à enregistrer.'); }
+      catch (e) { toast(e.message, true); }
+      finally { pick.disabled = false; pick.textContent = 'Changer'; }
+    });
+    draw();
+    return h('div', {}, ph, h('div', { style: 'display:flex;gap:6px' }, pick), input);
+  };
+  const on = h('input', { type: 'checkbox' }); on.checked = B.on !== false; on.addEventListener('change', () => { B.on = on.checked; });
+  const sec = (title, ...kids) => h('section', { class: 'panel bio-sec' }, h('h2', {}, title), ...kids);
+
+  const paras = h('div', {});
+  const drawParas = () => { paras.textContent = ''; B.paragraphs.forEach((p, i) => {
+    const t = h('textarea', { rows: 3 }); t.value = p; t.addEventListener('input', () => { B.paragraphs[i] = t.value; });
+    paras.append(h('div', { class: 'bio-para' }, t, h('button', { class: 'btn small ghost danger', title: 'Retirer', onclick: () => { B.paragraphs.splice(i, 1); drawParas(); } }, '✕')));
+  }); };
+  const stats = h('div', {});
+  const drawStats = () => { stats.textContent = ''; B.stats.forEach((s, i) => {
+    const v = h('input', { type: 'text', placeholder: 'Chiffre (ex. 17 ans)' }); v.value = s.value || ''; v.addEventListener('input', () => { s.value = v.value; });
+    const l = h('input', { type: 'text', placeholder: 'Ce qu’il représente' }); l.value = s.label || ''; l.addEventListener('input', () => { s.label = l.value; });
+    stats.append(h('div', { class: 'bio-stat' }, v, l, h('button', { class: 'btn small ghost danger', title: 'Retirer', onclick: () => { B.stats.splice(i, 1); drawStats(); } }, '✕')));
+  }); };
+  const steps = h('div', { class: 'list' });
+  const drawSteps = () => { steps.textContent = ''; B.steps.forEach((s, i) => {
+    const inp = (k, ph) => { const e = h('input', { type: 'text', placeholder: ph }); e.value = s[k] || ''; e.addEventListener('input', () => { s[k] = e.value; }); return e; };
+    const body = h('textarea', { rows: 2, placeholder: 'Quelques mots' }); body.value = s.body || ''; body.addEventListener('input', () => { s.body = body.value; });
+    const mv = d => { const j = i + d; if (j < 0 || j >= B.steps.length) return; [B.steps[i], B.steps[j]] = [B.steps[j], B.steps[i]]; drawSteps(); };
+    steps.append(h('div', { class: 'bio-step' },
+      photo(() => s.image, u => { s.image = u; }, '4/3'),
+      h('div', { class: 'f' }, inp('year', 'Année'), inp('place', 'Lieu'), inp('title', 'Titre de l’étape'), body),
+      h('div', { style: 'display:grid;gap:6px' },
+        h('button', { class: 'btn small', title: 'Monter', disabled: i === 0, onclick: () => mv(-1) }, '↑'),
+        h('button', { class: 'btn small', title: 'Descendre', disabled: i === B.steps.length - 1, onclick: () => mv(1) }, '↓'),
+        h('button', { class: 'btn small ghost danger', title: 'Retirer', onclick: () => { B.steps.splice(i, 1); drawSteps(); } }, '✕'))));
+  }); if (!B.steps.length) steps.append(h('div', { class: 'empty' }, 'Aucune étape.')); };
+  const gal = h('div', { class: 'bio-gal' });
+  const addGal = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
+  addGal.addEventListener('change', async () => {
+    const files = [...addGal.files]; addGal.value = '';
+    for (const f of files) { try { B.gallery.push(await upload('images', await shrinkImage(f, 1600), () => {})); drawGal(); } catch (e) { toast(e.message, true); } }
+    if (files.length) toast('Photos ajoutées : pensez à enregistrer.');
+  });
+  const drawGal = () => { gal.textContent = ''; B.gallery.forEach((u, i) => {
+    gal.append(h('div', {}, h('div', { class: 'ph', style: 'background-image:url("' + bioSrc(u) + '")' }),
+      h('div', { style: 'display:flex;gap:4px' },
+        h('button', { class: 'btn small', title: 'Avancer', disabled: i === 0, onclick: () => { [B.gallery[i - 1], B.gallery[i]] = [B.gallery[i], B.gallery[i - 1]]; drawGal(); } }, '←'),
+        h('button', { class: 'btn small ghost danger', title: 'Retirer', onclick: () => { B.gallery.splice(i, 1); drawGal(); } }, '✕'))));
+  }); };
+  drawParas(); drawStats(); drawSteps(); drawGal();
+
+  const save = h('button', { class: 'btn primary' }, 'Enregistrer la biographie');
+  save.addEventListener('click', async () => {
+    const clean = Object.assign({}, B, {
+      paragraphs: B.paragraphs.map(x => String(x || '').trim()).filter(Boolean),
+      stats: B.stats.filter(x => String(x.value || '').trim()).map(x => ({ value: String(x.value).trim(), label: String(x.label || '').trim() })),
+      steps: B.steps.filter(x => String(x.title || '').trim()),
+      gallery: B.gallery.filter(Boolean),
+    });
+    save.disabled = true;
+    const { error } = await sb.from('app_settings').upsert({ id: 1, bio: clean });
+    save.disabled = false;
+    if (error) return toast(friendly(error), true);
+    toast('Biographie enregistrée : l’appli la prend au prochain lancement.');
+  });
+  const reset = h('button', { class: 'btn' }, 'Revenir au texte d’origine');
+  reset.addEventListener('click', async () => { if (!(await confirmBox('Remettre la biographie d’origine ? Vos changements non enregistrés seront perdus.', 'Remettre'))) return; show('bio', 'defaut'); toast('Texte d’origine remis : cliquez sur « Enregistrer » pour l’appliquer.'); });
+
+  main.append(
+    sec('Présentation',
+      h('label', { class: 'check', style: 'margin-bottom:14px' }, on, 'Afficher l’onglet « Général » dans l’appli'),
+      h('div', { class: 'bio-grid' }, fld('Petit titre', txt('kicker', 'Le Général d’Afrique')), fld('Nom', txt('name', 'Dieunedort N. Kamdem'))),
+      fld('Titres', txt('title', 'Révérend Docteur · …')), fld('Phrase d’accroche', txt('tagline', '', true)),
+      h('div', { class: 'fld' }, h('label', {}, 'Portraits (principal, puis second)'), h('div', { class: 'bio-por' }, photo(() => B.portrait, u => { B.portrait = u; }), photo(() => B.portrait2, u => { B.portrait2 = u; })))),
+    sec('Chiffres clés', stats, h('button', { class: 'btn small', onclick: () => { B.stats.push({ value: '', label: '' }); drawStats(); } }, '+ Ajouter un chiffre')),
+    sec('Biographie', paras, h('button', { class: 'btn small', onclick: () => { B.paragraphs.push(''); drawParas(); } }, '+ Ajouter un paragraphe')),
+    sec('Citation', fld('Citation', txt('quote', '', true)), fld('Source', txt('quote_by', 'Ex. Télé Programme Magazine, mai 2016'))),
+    sec('Parcours et distinctions', steps, h('button', { class: 'btn small', style: 'margin-top:12px', onclick: () => { B.steps.push({ year: '', place: '', title: '', body: '', image: '' }); drawSteps(); } }, '+ Ajouter une étape')),
+    sec('Galerie de photos', gal, h('button', { class: 'btn small', style: 'margin-top:12px', onclick: () => addGal.click() }, '+ Ajouter des photos'), addGal),
+    h('div', { class: 'bio-save' }, save, reset));
+}
+
+
 const NAV = [
-  ['dash', 'Général', 'Tableau de bord'],
+  ['dash', 'Général', 'Tableau de bord'], ['bio', '', 'Biographie du Général'],
   ['live', 'Diffusion', 'TV en direct'], ['regie', '', 'Régie TV (programmation)'], ['radio', '', 'Radio Dunamis FM'],
   ['home', 'Pages de l’appli', 'Organisation de l’accueil'], ['banners', '', 'Bannières (accueil et TV)'], ['featured', '', 'À la une (accueil)'], ['events', '', 'Agenda et annonces'], ['orgs', '', 'Pages CCC · CIU · Kanodi'],
   ['sermons', 'Contenus', 'Vidéos (CCC, CIU, Kanodi, CCA, cultes)'], ['gallery', '', 'Galerie photo'], ['worship', '', 'Musique'], ['audio', '', 'Audio'], ['works', '', 'Œuvres d’Or'],
@@ -4652,14 +5030,18 @@ function show(key, arg) {
   current = key;
   history.replaceState(null, '', '#' + key);
   document.querySelectorAll('button.nav').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+  if (window.__mtSync) window.__mtSync(key);
   const main = $('#main'); main.textContent = ''; window.scrollTo(0, 0);
-  const app = $('.app'); if (app) app.classList.toggle('studio', key === 'regie' || key === 'team');
+  const app = $('.app, .mt'); if (app) app.classList.toggle('studio', key === 'regie' || key === 'team');
   if (key === 'banners') return showBanners();
   if (ENT[key]) return showList(key);
-  ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, comments: showComments, inbox: () => showInbox('contact'), prayers: () => showInbox('priere'), radio: showRadio, settings: showSettings, team: showTeam, home: showHome, texts: showTexts, lock: showLock })[key](arg);
+  ({ regie: showRegie, dash: showDash, live: showLive, wall: showWall, comments: showComments, inbox: () => showInbox('contact'), prayers: () => showInbox('priere'), radio: showRadio, bio: showBio, settings: showSettings, team: showTeam, home: showHome, texts: showTexts, lock: showLock })[key](arg);
 }
 
 function shell(user) {
+  return mtShell(user);
+}
+function oldShell(user) {
   const root = $('#root'); root.textContent = '';
   if (!can.admin) {
     // Éditeurs et animateurs : la régie seulement.
