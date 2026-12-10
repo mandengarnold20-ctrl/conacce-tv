@@ -22,8 +22,8 @@ class WaveBackground extends StatefulWidget {
 }
 
 class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProviderStateMixin {
-  // Un cycle complet en 40 s : le mouvement se devine plus qu'il ne se voit.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
+  // Un cycle complet en 22 s : les rubans ondulent doucement, comme une vague.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 22))..repeat();
 
   // Les deux grains (celui des rubans et celui du fond) sont fabriqués une seule fois.
   static List<ui.Image>? _tex;
@@ -157,12 +157,12 @@ class _RibbonsPainter extends CustomPainter {
     }
     for (var k = 0; k < _ribbons.length; k++) {
       final pts = _ribbons[k];
-      // Léger mouvement (≈ 1 % de l'écran), nul au départ du cycle.
+      // Mouvement bien visible (≈ 4 % de l'écran), nul au départ du cycle.
       final pp = [
         for (var i = 0; i < pts.length; i++)
           Offset(
-            w * pts[i][0] + (math.sin(t + k * 2 + i * .7) - math.sin(k * 2 + i * .7)) * m * .012,
-            h * pts[i][1] + (math.cos(t + k * 2 + i * .7) - math.cos(k * 2 + i * .7)) * m * .01,
+            w * pts[i][0] + (math.sin(t + k * 2 + i * .7) - math.sin(k * 2 + i * .7)) * m * .045,
+            h * pts[i][1] + (math.cos(t + k * 2 + i * .7) - math.cos(k * 2 + i * .7)) * m * .04,
           ),
       ];
       final path = Path()..moveTo(pp[0].dx, pp[0].dy);
