@@ -64,11 +64,14 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
     final fine = Uint8List(f * f * 4);
     for (var i = 0; i < f * f; i++) {
       final k = g() * 2.2;
-      final c = k > 0 ? 255 : 0;
+      // Couleurs « prémultipliées » : un point clair = (a, a, a, a), un point sombre = (0, 0, 0, a).
+      // Sans cela certains téléphones affichent une neige blanche à la place du grain.
+      final a = (k.abs() * 1.4).round().clamp(0, 255);
+      final c = k > 0 ? a : 0;
       fine[i * 4] = c;
       fine[i * 4 + 1] = c;
       fine[i * 4 + 2] = c;
-      fine[i * 4 + 3] = (k.abs() * 1.4).round().clamp(0, 255);
+      fine[i * 4 + 3] = a;
     }
     return [await _img(rib, n), await _img(fine, f)];
   }
