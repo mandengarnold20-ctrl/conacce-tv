@@ -18,6 +18,7 @@ import '../core/media/hls_video_player.dart';
 import '../core/media/tv_youtube.dart';
 import '../core/media/offline.dart';
 import '../core/media/tv_file.dart';
+import '../core/media/web_fullscreen.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/brand.dart';
