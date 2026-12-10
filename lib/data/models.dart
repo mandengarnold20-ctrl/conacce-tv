@@ -184,7 +184,7 @@ class Sermon {
   String? get coverUrl {
     if (thumbnailUrl?.isNotEmpty ?? false) return thumbnailUrl;
     final id = youtubeId;
-    return id == null ? null : 'https://img.youtube.com/vi/$id/hqdefault.webp';
+    return id == null ? null : 'https://i.ytimg.com/vi/$id/hqdefault.jpg';
   }
   bool get hasAudio => audioUrl?.isNotEmpty ?? false;
 

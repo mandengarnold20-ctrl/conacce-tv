@@ -4807,10 +4807,10 @@ function ribTex() {
 }
 function drawRibbons(ctx, w, h, v) {
   const lg = ctx.createLinearGradient(0, 0, 0, h);
-  lg.addColorStop(0, '#050C55'); lg.addColorStop(.45, '#070D76'); lg.addColorStop(.68, '#080D94'); lg.addColorStop(1, '#0404AE');
+  lg.addColorStop(0, '#040943'); lg.addColorStop(.45, '#050A5E'); lg.addColorStop(.68, '#060A78'); lg.addColorStop(1, '#03038E');
   ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = lg; ctx.fillRect(0, 0, w, h);
   const r = Math.max(w, h) * .42, rg = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  rg.addColorStop(0, 'rgba(12,14,175,.95)'); rg.addColorStop(1, 'rgba(12,14,175,0)');
+  rg.addColorStop(0, 'rgba(10,12,146,.8)'); rg.addColorStop(1, 'rgba(10,12,146,0)');
   ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
   const [tex, fine] = ribTex();
   const t = v * 2 * Math.PI, m = Math.min(w, h);

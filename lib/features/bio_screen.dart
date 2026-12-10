@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +32,66 @@ class BioImage extends StatelessWidget {
       );
     }
     return Image.asset(src, fit: fit, alignment: alignment, errorBuilder: (_, __, ___) => const ColoredBox(color: AppColors.navyDeep));
+  }
+}
+
+/// Toutes les photos du Général (portraits d'abord, puis la galerie), sans doublon.
+List<String> bioSlides(Bio bio) {
+  final out = <String>[];
+  for (final p in [bio.portrait, bio.portrait2, ...bio.gallery]) {
+    if (p.isNotEmpty && !out.contains(p)) out.add(p);
+  }
+  return out;
+}
+
+/// Diaporama : les photos se succèdent toutes seules en fondu (une toutes les 4 secondes).
+class BioSlideshow extends StatefulWidget {
+  const BioSlideshow({super.key, required this.photos, this.interval = const Duration(seconds: 4)});
+
+  final List<String> photos;
+  final Duration interval;
+
+  @override
+  State<BioSlideshow> createState() => _BioSlideshowState();
+}
+
+class _BioSlideshowState extends State<BioSlideshow> {
+  Timer? _t;
+  int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(widget.interval, (_) {
+      if (mounted && widget.photos.length > 1) setState(() => _i = (_i + 1) % widget.photos.length);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Les photos suivantes sont préparées à l'avance : le fondu ne montre jamais de vide.
+    for (final p in widget.photos.take(6)) {
+      final provider = p.startsWith('http') ? CachedNetworkImageProvider(p) as ImageProvider : AssetImage(p);
+      precacheImage(provider, context).catchError((_) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.photos.isEmpty) return const ColoredBox(color: AppColors.navyDeep);
+    final src = widget.photos[_i % widget.photos.length];
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 900),
+      layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+      child: SizedBox.expand(key: ValueKey(src), child: BioImage(src)),
+    );
   }
 }
 
@@ -228,7 +290,7 @@ class _Hero extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 40),
-          Expanded(flex: 5, child: _Portrait(src: bio.portrait)),
+          Expanded(flex: 5, child: _Portrait(photos: bioSlides(bio))),
         ]),
       );
     }
@@ -238,14 +300,14 @@ class _Hero extends StatelessWidget {
       AspectRatio(
         aspectRatio: 4 / 4.6,
         child: Stack(fit: StackFit.expand, children: [
-          BioImage(bio.portrait),
+          BioSlideshow(photos: bioSlides(bio)),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 stops: [.45, .82, 1],
-                colors: [Color(0x00121AA0), Color(0xCC1116A0), Color(0xFF1116A0)],
+                colors: [Color(0x00060A6E), Color(0xCC060A6E), Color(0xFF060A6E)],
               ),
             ),
           ),
@@ -279,9 +341,9 @@ class _Hero extends StatelessWidget {
 
 /// Portrait encadré, avec un arc doré derrière.
 class _Portrait extends StatelessWidget {
-  const _Portrait({required this.src});
+  const _Portrait({required this.photos});
 
-  final String src;
+  final List<String> photos;
 
   @override
   Widget build(BuildContext context) {
@@ -301,7 +363,7 @@ class _Portrait extends StatelessWidget {
           ),
         ),
         Positioned.fill(
-          child: ClipRRect(borderRadius: BorderRadius.circular(28), child: BioImage(src)),
+          child: ClipRRect(borderRadius: BorderRadius.circular(28), child: BioSlideshow(photos: photos)),
         ),
       ]),
     );
@@ -607,7 +669,7 @@ class BioHomeCard extends StatelessWidget {
         child: Row(children: [
           SizedBox(
             width: 92,
-            child: AspectRatio(aspectRatio: 4 / 5, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: BioImage(bio.portrait))),
+            child: AspectRatio(aspectRatio: 4 / 5, child: ClipRRect(borderRadius: BorderRadius.circular(14), child: BioSlideshow(photos: bioSlides(bio)))),
           ),
           const SizedBox(width: 14),
           Expanded(

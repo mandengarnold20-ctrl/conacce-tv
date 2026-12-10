@@ -378,48 +378,92 @@ class _WhiteTop extends StatelessWidget {
 
 
 /// Ligne de grandes vignettes (comme « À la une » sur me tv) : image 16:9, bouton lecture, titre en capitales.
-class _VideoRow extends StatelessWidget {
+/// Rangée de vidéos qui défile toute seule (une vidéo toutes les 4 s) ;
+/// dès qu'on la touche, elle s'arrête un moment pour laisser la main.
+class _VideoRow extends StatefulWidget {
   const _VideoRow({required this.items});
 
   final List<Sermon> items;
 
   @override
+  State<_VideoRow> createState() => _VideoRowState();
+}
+
+class _VideoRowState extends State<_VideoRow> {
+  final _ctrl = ScrollController();
+  Timer? _t;
+  DateTime _pausedUntil = DateTime.fromMillisecondsSinceEpoch(0);
+  double _step = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 4), (_) => _next());
+  }
+
+  void _next() {
+    if (!mounted || !_ctrl.hasClients || _step <= 0) return;
+    if (DateTime.now().isBefore(_pausedUntil)) return;
+    final max = _ctrl.position.maxScrollExtent;
+    if (max <= 0) return;
+    final cur = _ctrl.offset;
+    // Arrivé au bout : retour au début.
+    final target = cur >= max - 4 ? 0.0 : ((cur / _step).round() + 1) * _step;
+    _ctrl.animateTo(target.clamp(0.0, max), duration: Duration(milliseconds: target == 0 ? 900 : 650), curve: Curves.easeInOutCubic);
+  }
+
+  void _hold() => _pausedUntil = DateTime.now().add(const Duration(seconds: 8));
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final items = widget.items;
     final w = (MediaQuery.sizeOf(context).width * .72).clamp(240.0, 340.0);
-    return SizedBox(
-      height: w * 9 / 16 + 58,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: items.length.clamp(0, 12),
-        separatorBuilder: (_, __) => const SizedBox(width: 14),
-        itemBuilder: (context, i) {
-          final v = items[i];
-          final sub = [v.speaker, v.kindLabel].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
-          return SizedBox(
-            width: w,
-            child: InkWell(
-              onTap: () => openSermon(context, v),
-              borderRadius: BorderRadius.circular(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: Stack(fit: StackFit.expand, children: [
-                    NetCover(url: v.coverUrl, radius: 14),
-                    const Positioned(
-                      left: 10,
-                      bottom: 10,
-                      child: CircleAvatar(radius: 19, backgroundColor: AppColors.live, child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24)),
-                    ),
-                  ]),
-                ),
-                const SizedBox(height: 8),
-                Text(v.title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 14, weight: FontWeight.w800)),
-                if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12)),
-              ]),
-            ),
-          );
-        },
+    _step = w + 14;
+    return Listener(
+      onPointerDown: (_) => _hold(),
+      child: SizedBox(
+        height: w * 9 / 16 + 58,
+        child: ListView.separated(
+          controller: _ctrl,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          itemCount: items.length.clamp(0, 12),
+          separatorBuilder: (_, __) => const SizedBox(width: 14),
+          itemBuilder: (context, i) {
+            final v = items[i];
+            final sub = [v.speaker, v.kindLabel].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+            return SizedBox(
+              width: w,
+              child: InkWell(
+                onTap: () => openSermon(context, v),
+                borderRadius: BorderRadius.circular(14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(fit: StackFit.expand, children: [
+                      NetCover(url: v.coverUrl, radius: 14),
+                      const Positioned(
+                        left: 10,
+                        bottom: 10,
+                        child: CircleAvatar(radius: 19, backgroundColor: AppColors.live, child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 24)),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(v.title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 14, weight: FontWeight.w800)),
+                  if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12)),
+                ]),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

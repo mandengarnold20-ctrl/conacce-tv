@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -128,14 +129,14 @@ class _RibbonsPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF050C55), Color(0xFF070D76), Color(0xFF080D94), Color(0xFF0404AE)],
+          colors: [Color(0xFF040943), Color(0xFF050A5E), Color(0xFF060A78), Color(0xFF03038E)],
           stops: [0, .45, .68, 1],
         ).createShader(rect),
     );
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = ui.Gradient.radial(Offset.zero, math.max(w, h) * .42, const [Color(0xF20C0EAF), Color(0x000C0EAF)]),
+        ..shader = ui.Gradient.radial(Offset.zero, math.max(w, h) * .42, const [Color(0xCC0A0C92), Color(0x000A0C92)]),
     );
 
     final t = v * 2 * math.pi, m = math.min(w, h);
@@ -278,7 +279,7 @@ class _LogoShineState extends State<LogoShine> with SingleTickerProviderStateMix
   }
 }
 
-/// Logo de l'appli Conacce Afrique, sur sa plaque blanche, avec le même reflet.
+/// Logo de l'appli Conacce Afrique, lettres en blanc directement sur le fond (sans plaque), avec le même reflet.
 class AfriqueLogo extends StatelessWidget {
   const AfriqueLogo({super.key, this.width = 300});
 
@@ -286,7 +287,7 @@ class AfriqueLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      LogoShine(width: width, radius: width * .06, asset: 'assets/images/conacce_afrique.png', label: 'Conacce Afrique', plate: true);
+      LogoShine(width: width, radius: 0, asset: 'assets/images/conacce_afrique_blanc.png', label: 'Conacce Afrique');
 }
 
 /// Cercle de lumière tournant (Radio Dunamis FM).
@@ -526,7 +527,17 @@ class NetCover extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url == null || url!.isEmpty
           ? placeholder
-          : CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, placeholder: (_, __) => const ColoredBox(color: AppColors.navyDeep), errorWidget: (_, __, ___) => placeholder),
+          : kIsWeb
+              // Sur le site, les vignettes YouTube ne se lisent pas toujours directement :
+              // l'image passe alors par une balise <img> du navigateur.
+              ? Image.network(
+                  url!,
+                  fit: BoxFit.cover,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                  loadingBuilder: (_, child, p) => p == null ? child : const ColoredBox(color: AppColors.navyDeep),
+                  errorBuilder: (_, __, ___) => placeholder,
+                )
+              : CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, placeholder: (_, __) => const ColoredBox(color: AppColors.navyDeep), errorWidget: (_, __, ___) => placeholder),
     );
   }
 }

@@ -373,35 +373,10 @@ class _ScrollNavBarState extends State<_ScrollNavBar> {
 class ConacceWatermark extends StatelessWidget {
   const ConacceWatermark({super.key});
 
-  // Gris clair (le logo garde ses détails mais perd ses couleurs).
-  static const _greyscale = ColorFilter.matrix([
-    0.30, 0.59, 0.11, 0, 40,
-    0.30, 0.59, 0.11, 0, 40,
-    0.30, 0.59, 0.11, 0, 60,
-    0, 0, 0, 1, 0,
-  ]);
 
+  // Filigrane retiré à la demande : le fond reste propre.
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      // Proportionnel à l'écran (jamais coupé), bien centré au milieu de l'écran.
-      final size = [c.maxWidth * .9, c.maxHeight * .52, 640.0].reduce((a, b) => a < b ? a : b);
-      return Align(
-        alignment: Alignment.center,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Opacity(
-            opacity: .045,
-            child: ColorFiltered(
-              colorFilter: _greyscale,
-              child: Image.asset('assets/images/conacce_chaplains.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-            ),
-          ),
-        ),
-      );
-    });
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 
