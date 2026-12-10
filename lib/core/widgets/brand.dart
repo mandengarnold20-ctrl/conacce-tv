@@ -52,7 +52,8 @@ class _RibbonsPainter extends CustomPainter {
 
   static const _base = Color(0xFF1418A6);
   static const _deep = Color(0xFF0C0F86);
-  static const _band = Color(0xFF2532C8);
+  // À peine plus clair que le fond, et aux bords flous : les rubans se fondent dans le bleu.
+  static const _band = Color(0xFF1B22B6);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -72,7 +73,8 @@ class _RibbonsPainter extends CustomPainter {
       ..color = _band
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeJoin = StrokeJoin.round
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, m * .035);
 
     // Ruban du haut : entre par la gauche, fait une boucle et ressort à droite.
     final a = Path()

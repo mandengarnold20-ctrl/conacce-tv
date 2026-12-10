@@ -293,13 +293,8 @@ class HomeScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 120),
         children: [
           // En-tête blanc à la courbe (comme une couverture de magazine) ; la bannière glisse dessous.
-          if (heroFirst)
-            Stack(children: [
-              Padding(padding: EdgeInsets.only(top: _WhiteTop.heightOf(context) - 44), child: hero()),
-              header,
-            ])
-          else
-            header,
+          header,
+          if (heroFirst) hero(),
 
           // Les parties de l'accueil, dans l'ordre choisi dans la régie (« Organisation de l'accueil »).
           for (var k = heroFirst ? 1 : 0; k < parts.length; k++)
@@ -349,52 +344,32 @@ class _ClockState extends State<_Clock> {
       style: AppTheme.title(size: 15, weight: FontWeight.w700, color: widget.dark ? AppColors.navy : AppColors.mist));
 }
 
-/// En-tête blanc de l'accueil : son bord bas est une grande courbe qui plonge dans le bleu,
-/// comme le blanc d'une couverture de magazine. Il passe sous la barre d'état.
+/// En-tête blanc de l'accueil (bord bas droit). Il passe sous la barre d'état.
 class _WhiteTop extends StatelessWidget {
   const _WhiteTop({required this.child});
 
   final Widget child;
 
   /// Hauteur totale de l'en-tête (barre d'état comprise).
-  static double heightOf(BuildContext context) => MediaQuery.paddingOf(context).top + 124;
+  static double heightOf(BuildContext context) => MediaQuery.paddingOf(context).top + 86;
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
-      child: ClipPath(
-        clipper: _CurveClipper(),
-        child: Container(
-          height: heightOf(context),
-          color: Colors.white,
-          padding: EdgeInsets.only(top: top + 12),
-          alignment: Alignment.topCenter,
-          child: child,
-        ),
+      // Bande blanche droite, posée au-dessus de la bannière sans la couvrir.
+      child: Container(
+        height: heightOf(context),
+        color: Colors.white,
+        padding: EdgeInsets.only(top: top + 12),
+        alignment: Alignment.topCenter,
+        child: child,
       ),
     );
   }
 }
 
-class _CurveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size s) {
-    final w = s.width, h = s.height;
-    // À gauche le blanc descend bas (sous le logo) ; il remonte en une longue courbe vers la droite.
-    return Path()
-      ..moveTo(0, 0)
-      ..lineTo(w, 0)
-      ..lineTo(w, h * .64)
-      ..cubicTo(w * .80, h * .70, w * .62, h * .74, w * .46, h * .85)
-      ..cubicTo(w * .32, h * .95, w * .16, h * 1.0, 0, h * .98)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(_CurveClipper old) => false;
-}
 
 /// Ligne de grandes vignettes (comme « À la une » sur me tv) : image 16:9, bouton lecture, titre en capitales.
 class _VideoRow extends StatelessWidget {
