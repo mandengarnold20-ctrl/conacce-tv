@@ -18,7 +18,6 @@ import '../core/media/hls_video_player.dart';
 import '../core/media/tv_youtube.dart';
 import '../core/media/offline.dart';
 import '../core/media/tv_file.dart';
-import '../core/media/web_fullscreen.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/brand.dart';
@@ -517,11 +516,6 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
                             },
                           ),
                         ),
-                        const SizedBox(width: 10),
-                      ],
-                      // Mini-écran : la TV continue dans une petite fenêtre au-dessus des autres applis.
-                      if (!_audioOnly && !youtube && !(onAir && l.isLink) && pipSupported) ...[
-                        Expanded(child: _Action(icon: Icons.picture_in_picture_alt_rounded, label: 'Mini-écran', onTap: togglePictureInPicture)),
                         const SizedBox(width: 10),
                       ],
                       Expanded(

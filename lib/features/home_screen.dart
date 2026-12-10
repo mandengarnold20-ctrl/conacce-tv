@@ -14,6 +14,7 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import '../data/tv_schedule.dart';
 import 'banner_carousel.dart';
+import 'bio_screen.dart';
 import 'events.dart';
 import 'org_screen.dart';
 import 'sermons_screen.dart';
@@ -63,6 +64,8 @@ class HomeScreen extends ConsumerWidget {
         _go(ref, AppTab.videos);
       case 'contact':
         _go(ref, AppTab.contact);
+      case 'bio':
+        _go(ref, AppTab.general);
       case 'agenda':
         openSection(context, 'Agenda et annonces', const EventsScreen());
       case 'music':
@@ -119,6 +122,9 @@ class HomeScreen extends ConsumerWidget {
 
     Widget part(HomePart p, HomePart? next) {
       switch (p.key) {
+        case 'bio':
+          // Le Général d'Afrique : juste sous la bannière, la porte vers sa biographie.
+          return BioHomeCard(bio: settings.bio, title: p.titleOr(settings.bio.kicker), onTap: () => _go(ref, AppTab.general));
         case 'une':
           if (une.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

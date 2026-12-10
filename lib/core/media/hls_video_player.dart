@@ -70,6 +70,9 @@ class _HlsVideoPlayerState extends State<HlsVideoPlayer> with WidgetsBindingObse
 
   /// Le bouton existe : sur le web (plein écran du téléphone en secours, sauf pour la TV),
   /// dans l'appli seulement quand l'écran TV le demande (la VOD garde les commandes du lecteur).
+  /// Mini-écran (navigateur qui le permet) : seulement pour la TV en direct.
+  bool get _hasPip => pipSupported && widget.isLive;
+
   bool get _hasExpand => kIsWeb ? (widget.onExpand != null || !widget.isLive) : widget.onExpand != null;
 
   // Plusieurs lecteurs peuvent se croiser (changement de programme) : on ne remet
@@ -343,7 +346,7 @@ class _HlsVideoPlayerState extends State<HlsVideoPlayer> with WidgetsBindingObse
                     // Un toucher sur la vidéo fait apparaître le bouton plein écran.
                     onPointerDown: (_) {
                       if (kIsWeb) _unmute();
-                      if (_hasExpand) _revealFullscreen();
+                      if (_hasExpand || _hasPip) _revealFullscreen();
                     },
                     child: Stack(fit: StackFit.expand, children: [
                       Chewie(controller: _chewie!),
@@ -367,7 +370,7 @@ class _HlsVideoPlayerState extends State<HlsVideoPlayer> with WidgetsBindingObse
                             )),
                           ),
                         ),
-                      if (_hasExpand)
+                      if (_hasExpand || _hasPip)
                         Positioned(
                           left: 8,
                           top: 8,
@@ -376,15 +379,31 @@ class _HlsVideoPlayerState extends State<HlsVideoPlayer> with WidgetsBindingObse
                             child: AnimatedOpacity(
                               duration: const Duration(milliseconds: 300),
                               opacity: _showFullscreen ? 1 : 0,
-                              child: Material(
-                                color: const Color(0x80000000),
-                                shape: const CircleBorder(),
-                                child: IconButton(
-                                  tooltip: widget.expanded ? 'Réduire' : 'Agrandir',
-                                  icon: Icon(widget.expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
-                                  onPressed: widget.onExpand ?? requestVideoFullscreen,
-                                ),
-                              ),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                if (_hasExpand)
+                                  Material(
+                                    color: const Color(0x80000000),
+                                    shape: const CircleBorder(),
+                                    child: IconButton(
+                                      tooltip: widget.expanded ? 'Réduire' : 'Agrandir',
+                                      icon: Icon(widget.expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
+                                      onPressed: widget.onExpand ?? requestVideoFullscreen,
+                                    ),
+                                  ),
+                                // Mini-écran : apparaît avec « Agrandir » quand on touche l'image.
+                                if (_hasPip) ...[
+                                  const SizedBox(width: 8),
+                                  const Material(
+                                    color: Color(0x80000000),
+                                    shape: CircleBorder(),
+                                    child: IconButton(
+                                      tooltip: 'Mini-écran',
+                                      icon: Icon(Icons.picture_in_picture_alt_rounded, color: Colors.white),
+                                      onPressed: togglePictureInPicture,
+                                    ),
+                                  ),
+                                ],
+                              ]),
                             ),
                           ),
                         ),

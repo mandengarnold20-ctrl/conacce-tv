@@ -13,6 +13,7 @@ import '../core/widgets/brand.dart';
 import '../core/widgets/responsive.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
+import 'bio_screen.dart';
 import 'home_screen.dart';
 import 'contact_screen.dart';
 import 'live_screen.dart';
@@ -20,9 +21,9 @@ import 'org_screen.dart';
 import 'radio_screen.dart';
 import 'sermons_screen.dart';
 
-/// Menu de l'appli Conacce Afrique : Accueil, TV, Radio, Vidéos, CCC, CIU, Kanodi, Contact.
+/// Menu de l'appli Conacce Afrique : Accueil, Le Général, TV, Radio, Vidéos, CCC, CIU, Kanodi, Contact.
 /// (CCA, cultes, audio, musique et Œuvres d'Or s'ouvrent depuis l'Accueil ; le mur des commentaires depuis la TV.)
-enum AppTab { home, tv, radio, videos, ccc, ciu, kanodi, contact }
+enum AppTab { home, general, tv, radio, videos, ccc, ciu, kanodi, contact }
 
 final currentTabProvider = StateProvider<AppTab>((ref) => AppTab.home);
 
@@ -110,7 +111,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  static const _pages = [HomeScreen(), LiveScreen(), RadioScreen(), SermonsScreen.cultes(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
+  static const _pages = [HomeScreen(), BioScreen(), LiveScreen(), RadioScreen(), SermonsScreen.cultes(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
 
   Timer? _lockCheck;
 
@@ -162,6 +163,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     // Icônes pleines aux coins arrondis, toutes de la même famille.
     final items = <(Widget, String)>[
       (const Icon(Icons.home_rounded), 'Accueil'),
+      (const Icon(Icons.military_tech_rounded), 'Général'),
       (badge(Icons.live_tv_rounded), 'TV'),
       (const Icon(Icons.radio_rounded), 'Radio'),
       (const Icon(Icons.smart_display_rounded), 'Vidéos'),
@@ -172,7 +174,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     ];
     // Filigrane du logo CONACCE Chaplains : seulement sur les pages qui parlent de la Conacce.
     final showMark = switch (tab) {
-      AppTab.home || AppTab.tv || AppTab.contact => true,
+      AppTab.home || AppTab.general || AppTab.tv || AppTab.contact => true,
       _ => false,
     };
     final body = WaveBackground(
@@ -382,11 +384,10 @@ class ConacceWatermark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      // Proportionnel à l'écran (jamais coupé), centré horizontalement et placé
-      // un peu plus bas que le milieu : sous la TV / le grand écran de l'accueil.
+      // Proportionnel à l'écran (jamais coupé), bien centré au milieu de l'écran.
       final size = [c.maxWidth * .9, c.maxHeight * .52, 640.0].reduce((a, b) => a < b ? a : b);
       return Align(
-        alignment: const Alignment(0, .32),
+        alignment: Alignment.center,
         child: SizedBox(
           width: size,
           height: size,

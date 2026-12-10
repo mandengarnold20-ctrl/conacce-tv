@@ -184,7 +184,7 @@ class Sermon {
   String? get coverUrl {
     if (thumbnailUrl?.isNotEmpty ?? false) return thumbnailUrl;
     final id = youtubeId;
-    return id == null ? null : 'https://img.youtube.com/vi/$id/hqdefault.jpg';
+    return id == null ? null : 'https://img.youtube.com/vi/$id/hqdefault.webp';
   }
   bool get hasAudio => audioUrl?.isNotEmpty ?? false;
 
@@ -342,7 +342,11 @@ class AppSettings {
     this.texts = const {},
     this.bannerFx = const BannerFx(),
     this.tvBannerFx = const BannerFx(anim: 'slide', interval: 5, kenburns: false),
+    this.bio = Bio.standard,
   });
+
+  /// Biographie du Général (page « Le Général », modifiable dans la régie).
+  final Bio bio;
 
   /// Animation des bannières de l'accueil et des annonces de la page TV.
   final BannerFx bannerFx;
@@ -369,8 +373,12 @@ class AppSettings {
   /// Parties de l'accueil à afficher, dans l'ordre. Les parties inconnues de la régie gardent l'ordre d'origine.
   List<HomePart> get homeParts {
     final list = <HomePart>[...homeLayout.where((p) => HomePart.keys.contains(p.key))];
-    for (final k in HomePart.keys) {
-      if (!list.any((p) => p.key == k)) list.add(HomePart(k));
+    // Partie nouvelle (absente de l'ordre enregistré) : placée juste après sa voisine d'origine.
+    for (var j = 0; j < HomePart.keys.length; j++) {
+      final k = HomePart.keys[j];
+      if (list.any((p) => p.key == k)) continue;
+      final prev = j == 0 ? -1 : list.indexWhere((p) => p.key == HomePart.keys[j - 1]);
+      list.insert(prev + 1, HomePart(k));
     }
     return list.where((p) => p.on).toList();
   }
@@ -410,6 +418,7 @@ class AppSettings {
         tvBannerFx: m['tv_banner_fx'] is Map
             ? BannerFx.fromMap(Map<String, dynamic>.from(m['tv_banner_fx'] as Map))
             : const BannerFx(anim: 'slide', interval: 5, kenburns: false),
+        bio: m['bio'] is Map ? Bio.fromMap(Map<String, dynamic>.from(m['bio'] as Map)) : Bio.standard,
         texts: m['app_texts'] is Map ? {for (final e in (m['app_texts'] as Map).entries) if (e.value is String) e.key.toString(): e.value as String} : const {},
       );
 }
@@ -457,7 +466,7 @@ class HomePart {
   final bool on;
   final String? title;
 
-  static const keys = ['banner', 'une', 'forts', 'tv', 'radio', 'agenda', 'rdv', 'oeuvres', 'ecouter', 'works', 'contact'];
+  static const keys = ['banner', 'bio', 'une', 'forts', 'tv', 'radio', 'agenda', 'rdv', 'oeuvres', 'ecouter', 'works', 'contact'];
 
   String titleOr(String fallback) => (title?.trim().isNotEmpty ?? false) ? title!.trim() : fallback;
 }
@@ -673,4 +682,154 @@ class OrgPage {
         showVideos: m['show_videos'] as bool? ?? true,
         showGallery: m['show_gallery'] as bool? ?? true,
       );
+}
+
+
+/// Une étape du parcours (distinction, événement marquant).
+class BioStep {
+  const BioStep({required this.year, required this.title, this.place = '', this.body = '', this.image});
+
+  final String year;
+  final String title;
+  final String place;
+  final String body;
+  final String? image;
+
+  factory BioStep.fromMap(Map<String, dynamic> m) => BioStep(
+        year: '${m['year'] ?? ''}',
+        title: m['title'] as String? ?? '',
+        place: m['place'] as String? ?? '',
+        body: m['body'] as String? ?? '',
+        image: (m['image'] as String?)?.trim().isEmpty ?? true ? null : (m['image'] as String).trim(),
+      );
+}
+
+/// Biographie du Général d'Afrique. Les images sont soit des liens (envoyées depuis la régie),
+/// soit des images livrées avec l'appli (« assets/… »).
+class Bio {
+  const Bio({
+    required this.kicker,
+    required this.name,
+    required this.title,
+    required this.tagline,
+    required this.portrait,
+    required this.portrait2,
+    required this.paragraphs,
+    required this.quote,
+    required this.quoteBy,
+    required this.stats,
+    required this.steps,
+    required this.gallery,
+    this.on = true,
+  });
+
+  final bool on;
+  final String kicker;
+  final String name;
+  final String title;
+  final String tagline;
+  final String portrait;
+  final String portrait2;
+  final List<String> paragraphs;
+  final String quote;
+  final String quoteBy;
+  final List<(String, String)> stats;
+  final List<BioStep> steps;
+  final List<String> gallery;
+
+  static const _a = 'assets/images/bio/';
+
+  static const standard = Bio(
+    kicker: 'Le Général d’Afrique',
+    name: 'Dieunedort N. Kamdem',
+    title: 'Révérend Docteur · Homme de Dieu · Coach en développement personnel',
+    tagline: 'Appelé au ministère à 17 ans, honoré au Cameroun, en Haïti et à Dubaï.',
+    portrait: '${_a}portrait_blanc.webp',
+    portrait2: '${_a}portrait_noir.webp',
+    paragraphs: [
+      'Le Révérend Docteur Dieunedort Kamdem Nouga, que l’on appelle « le Général de Dieu », est un homme de Dieu camerounais. Il est devenu ministre de Dieu à l’âge de 17 ans.',
+      'Pasteur et coach en management du développement personnel, il préside aussi MILAN GROUP au Cameroun. Son ministère et son action lui ont valu plusieurs distinctions, au Cameroun comme à l’étranger.',
+      'En mai 2016, Télé Programme Magazine lui consacre sa couverture et le présente comme « le pasteur le plus puissant du Cameroun ».',
+    ],
+    quote: 'Le Seigneur m’utilise pour manifester sa miséricorde et sa grandeur.',
+    quoteBy: 'Télé Programme Magazine, mai 2016',
+    stats: [('17 ans', 'Son entrée au ministère'), ('4', 'Distinctions reçues'), ('3', 'Continents où il a été honoré')],
+    steps: [
+      BioStep(
+        year: '2012',
+        place: 'Cathédrale de la Foi, Yaoundé',
+        title: 'Diplôme d’excellence et prix du Meilleur homme d’Église 2011',
+        body: 'Deux journaux camerounais lui remettent ces deux distinctions le 5 février 2012.',
+        image: '${_a}cathedrale_2012.webp',
+      ),
+      BioStep(
+        year: '2012',
+        place: 'Hilton de Yaoundé',
+        title: 'Camer Foundation Awards : meilleur homme de Dieu au Cameroun',
+        body: 'Édition Fotso Victor 2012, en présence des autorités politiques, administratives, diplomatiques et sportives.',
+        image: '${_a}camer_2012.webp',
+      ),
+      BioStep(
+        year: '2016',
+        place: 'Cameroun',
+        title: 'À la une de Télé Programme Magazine',
+        body: 'Le numéro hors-série de mai 2016 lui consacre sa couverture : « Le pasteur le plus puissant du Cameroun ».',
+        image: '${_a}magazine_2016.webp',
+      ),
+      BioStep(
+        year: '2018',
+        place: 'Haïti',
+        title: 'Distinction honorifique pour l’impact managérial',
+        body: 'Remise par les autorités le 2 juillet 2018, en présence du sénateur de la République d’Haïti, l’Honorable Rony Celestin.',
+        image: '${_a}haiti_2018.webp',
+      ),
+      BioStep(
+        year: '2021',
+        place: 'Crowne Plaza Deira, Dubaï',
+        title: 'Dubaï Business Awards : meilleur coach en management du développement personnel en Afrique',
+        body: 'Le 9 avril 2021, parmi une trentaine de lauréats venus d’Afrique, d’Europe, du Canada et des Émirats.',
+        image: '${_a}dubai_2021.webp',
+      ),
+    ],
+    gallery: [
+      '${_a}portrait_violet.webp',
+      '${_a}portrait_blanc.webp',
+      '${_a}portrait_noir.webp',
+      '${_a}dubai_2021.webp',
+      '${_a}haiti_2018.webp',
+      '${_a}magazine_2016.webp',
+      '${_a}camer_2012.webp',
+      '${_a}cathedrale_2012.webp',
+    ],
+  );
+
+  factory Bio.fromMap(Map<String, dynamic> m) {
+    const d = standard;
+    String str(String k, String f) {
+      final v = m[k];
+      return v is String && v.trim().isNotEmpty ? v.trim() : f;
+    }
+
+    List<Map<String, dynamic>> maps(String k) =>
+        m[k] is List ? [for (final x in m[k] as List) if (x is Map) Map<String, dynamic>.from(x)] : const [];
+    final paras = m['paragraphs'] is List ? [for (final x in m['paragraphs'] as List) if (x is String && x.trim().isNotEmpty) x.trim()] : null;
+    final stats = maps('stats').where((x) => '${x['value'] ?? ''}'.trim().isNotEmpty).map((x) => ('${x['value']}'.trim(), '${x['label'] ?? ''}'.trim())).toList();
+    final steps = maps('steps').map(BioStep.fromMap).where((x) => x.title.isNotEmpty).toList();
+    final gallery = m['gallery'] is List ? [for (final x in m['gallery'] as List) if (x is String && x.trim().isNotEmpty) x.trim()] : null;
+    return Bio(
+      on: m['on'] != false,
+      kicker: str('kicker', d.kicker),
+      name: str('name', d.name),
+      title: str('title', d.title),
+      tagline: str('tagline', d.tagline),
+      portrait: str('portrait', d.portrait),
+      portrait2: str('portrait2', d.portrait2),
+      paragraphs: paras == null || paras.isEmpty ? d.paragraphs : paras,
+      quote: m['quote'] is String ? (m['quote'] as String).trim() : d.quote,
+      quoteBy: m['quote_by'] is String ? (m['quote_by'] as String).trim() : d.quoteBy,
+      stats: m['stats'] is List ? stats : d.stats,
+      steps: m['steps'] is List ? steps : d.steps,
+      gallery: gallery ?? d.gallery,
+    );
+  }
 }

@@ -5,6 +5,8 @@ import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
 
+import 'web_fullscreen.dart';
+
 @JS('conacceFilePlay')
 external void _play(JSString url, JSNumber startSeconds, JSString key);
 
@@ -145,7 +147,7 @@ class _TvFileSurfaceState extends State<TvFileSurface> {
         onPointerDown: (_) => _reveal(),
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Colors.black, child: HtmlElementView(viewType: _viewType)),
-          if (widget.onExpand != null)
+          if (widget.onExpand != null || pipSupported)
             Positioned(
               left: 8,
               top: 8,
@@ -154,15 +156,19 @@ class _TvFileSurfaceState extends State<TvFileSurface> {
                 child: AnimatedOpacity(
                   duration: const Duration(milliseconds: 300),
                   opacity: _showBtn ? 1 : 0,
-                  child: Material(
-                    color: const Color(0x80000000),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      tooltip: widget.expanded ? 'Réduire' : 'Agrandir',
-                      icon: Icon(widget.expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
-                      onPressed: widget.onExpand,
-                    ),
-                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (widget.onExpand != null)
+                      _RoundBtn(
+                        tooltip: widget.expanded ? 'Réduire' : 'Agrandir',
+                        icon: widget.expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+                        onPressed: widget.onExpand!,
+                      ),
+                    // Mini-écran : la TV continue dans une petite fenêtre au-dessus des autres applis.
+                    if (pipSupported) ...[
+                      const SizedBox(width: 8),
+                      _RoundBtn(tooltip: 'Mini-écran', icon: Icons.picture_in_picture_alt_rounded, onPressed: togglePictureInPicture),
+                    ],
+                  ]),
                 ),
               ),
             ),
@@ -170,4 +176,19 @@ class _TvFileSurfaceState extends State<TvFileSurface> {
       ),
     );
   }
+}
+
+class _RoundBtn extends StatelessWidget {
+  const _RoundBtn({required this.tooltip, required this.icon, required this.onPressed});
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: const Color(0x80000000),
+        shape: const CircleBorder(),
+        child: IconButton(tooltip: tooltip, icon: Icon(icon, color: Colors.white), onPressed: onPressed),
+      );
 }
