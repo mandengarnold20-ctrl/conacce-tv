@@ -114,6 +114,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Timer? _lockCheck;
 
+  // Pages côte à côte : on passe d'un onglet à l'autre en glissant le doigt.
+  late final PageController _pager = PageController(initialPage: ref.read(currentTabProvider).index);
+  bool _fromSwipe = false;
+
   @override
   void initState() {
     super.initState();
@@ -125,6 +129,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void dispose() {
     _lockCheck?.cancel();
+    _pager.dispose();
     super.dispose();
   }
 
@@ -134,6 +139,17 @@ class _AppShellState extends ConsumerState<AppShell> {
     final offset = ref.watch(serverClockOffsetProvider).valueOrNull ?? Duration.zero;
     if (lock != null && lock.activeAt(DateTime.now().add(offset))) return _LockScreen(lock: lock);
     final tab = ref.watch(currentTabProvider);
+    // Onglet choisi dans la barre : la page suit (en glissant si elle est voisine).
+    ref.listen<AppTab>(currentTabProvider, (_, next) {
+      if (_fromSwipe || !_pager.hasClients) return;
+      final cur = _pager.page?.round() ?? next.index;
+      if (cur == next.index) return;
+      if ((cur - next.index).abs() == 1) {
+        _pager.animateToPage(next.index, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      } else {
+        _pager.jumpToPage(next.index);
+      }
+    });
     final isLive = ref.watch(liveStreamProvider).valueOrNull?.canPlay ?? false;
     void select(int i) {
       ref.read(currentTabProvider.notifier).state = AppTab.values[i];
@@ -168,7 +184,21 @@ class _AppShellState extends ConsumerState<AppShell> {
             child: const ConacceWatermark(),
           ),
         ),
-        IndexedStack(index: tab.index, children: _pages),
+        if (isTvDevice)
+          IndexedStack(index: tab.index, children: _pages)
+        else
+          PageView(
+            controller: _pager,
+            // Pas de glissement pendant une vidéo en plein écran.
+            physics: ref.watch(immersiveProvider) ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+            onPageChanged: (i) {
+              if (AppTab.values[i] == ref.read(currentTabProvider)) return;
+              _fromSwipe = true;
+              ref.read(currentTabProvider.notifier).state = AppTab.values[i];
+              _fromSwipe = false;
+            },
+            children: [for (final p in _pages) _KeepAlive(child: p)],
+          ),
       ]),
     );
     final immersive = ref.watch(immersiveProvider);
@@ -411,5 +441,27 @@ class _LockScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+/// Garde chaque onglet en mémoire quand on glisse vers un autre (comme avant).
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
