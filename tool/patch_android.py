@@ -125,7 +125,7 @@ SIGNING_KTS = """
         create("release") {
             val keyFile = rootProject.file("key.properties")
             if (keyFile.exists()) {
-                val props = java.util.Properties()
+                val props = Properties()
                 keyFile.inputStream().use { props.load(it) }
                 storeFile = rootProject.file(props.getProperty("storeFile"))
                 storePassword = props.getProperty("storePassword")
@@ -159,6 +159,8 @@ for name in ("android/app/build.gradle.kts", "android/app/build.gradle"):
     if "key.properties" not in t:
         kts = name.endswith(".kts")
         t = t.replace("    buildTypes {", SIGNING_KTS if kts else SIGNING_GROOVY, 1)
+        if kts and "import java.util.Properties" not in t:
+            t = "import java.util.Properties\n\n" + t
         if kts:
             t = re.sub(r'signingConfig = signingConfigs\.getByName\("debug"\)',
                        'signingConfig = if (rootProject.file("key.properties").exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")', t, count=1)
