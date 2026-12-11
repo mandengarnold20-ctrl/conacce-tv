@@ -804,8 +804,28 @@ class Bio {
       '${_a}magazine_2016.webp',
       '${_a}camer_2012.webp',
       '${_a}cathedrale_2012.webp',
+      ...added2026,
     ],
   );
+
+  /// Photos ajoutées en décembre 2026 (galerie version 2).
+  static const added2026 = [
+    '${_a}camp_meeting_2026.webp',
+    '${_a}portrait_fauteuil.webp',
+    '${_a}archeveque.webp',
+    '${_a}chancelier.webp',
+    '${_a}super_sunday_3.webp',
+    '${_a}excellence_summit_1.webp',
+    '${_a}predication_rouge.webp',
+    '${_a}benediction.webp',
+    '${_a}excellence_summit_2.webp',
+    '${_a}general_ceremonie.webp',
+    '${_a}ceremonie_distinction.webp',
+    '${_a}promotion_docteurs.webp',
+    '${_a}super_sunday_1.webp',
+    '${_a}super_sunday_2.webp',
+    '${_a}ministere_au_sol.webp',
+  ];
 
   factory Bio.fromMap(Map<String, dynamic> m) {
     const d = standard;
@@ -820,6 +840,11 @@ class Bio {
     final stats = maps('stats').where((x) => '${x['value'] ?? ''}'.trim().isNotEmpty).map((x) => ('${x['value']}'.trim(), '${x['label'] ?? ''}'.trim())).toList();
     final steps = maps('steps').map(BioStep.fromMap).where((x) => x.title.isNotEmpty).toList();
     final gallery = m['gallery'] is List ? [for (final x in m['gallery'] as List) if (x is String && x.trim().isNotEmpty) x.trim()] : null;
+    if (gallery != null && !((m['gallery_v'] is num) && (m['gallery_v'] as num) >= 2)) {
+      for (final u in added2026) {
+        if (!gallery.contains(u)) gallery.add(u);
+      }
+    }
     return Bio(
       on: m['on'] != false,
       kicker: str('kicker', d.kicker),
