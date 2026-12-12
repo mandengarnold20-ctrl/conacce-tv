@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -10,9 +9,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Fond de l'appli, comme l'affiche « Ladder Up » : un dégradé marine foncé → bleu roi,
-/// traversé de larges bandes d'un bleu plus clair aux bords nets, qui ondulent très lentement,
-/// le tout recouvert d'un grain fin, comme du sable.
+/// Fond de l'appli : un bleu nuit profond sur lequel une grande lueur bleu vif
+/// se promène en douceur. Là où elle passe, le bleu s'éclaire ; là où elle quitte,
+/// le bleu foncé reprend sa place, ce qui donne un dégradé vivant.
 class WaveBackground extends StatefulWidget {
   const WaveBackground({super.key, required this.child});
 
@@ -23,59 +22,8 @@ class WaveBackground extends StatefulWidget {
 }
 
 class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProviderStateMixin {
-  // Un cycle complet en 22 s : les rubans ondulent doucement, comme une vague.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 22))..repeat();
-
-  // Les deux grains (celui des rubans et celui du fond) sont fabriqués une seule fois.
-  static List<ui.Image>? _tex;
-  static Future<List<ui.Image>>? _texFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_tex == null) {
-      (_texFuture ??= _makeTextures()).then((t) {
-        _tex = t;
-        if (mounted) setState(() {});
-      });
-    }
-  }
-
-  static Future<ui.Image> _img(Uint8List px, int n) {
-    final done = Completer<ui.Image>();
-    ui.decodeImageFromPixels(px, n, n, ui.PixelFormat.rgba8888, done.complete);
-    return done.future;
-  }
-
-  /// Relevé sur l'affiche : les rubans ajoutent (17, 27, 50) au fond, avec un grain de sable
-  /// d'environ ±8 ; le fond lui-même n'a qu'un grain très léger (±2).
-  static Future<List<ui.Image>> _makeTextures() async {
-    final r = math.Random(7);
-    double g() => (r.nextDouble() + r.nextDouble() + r.nextDouble() + r.nextDouble() - 2) * 1.732;
-    const n = 128;
-    final rib = Uint8List(n * n * 4);
-    for (var i = 0; i < n * n; i++) {
-      final k = g() * 8;
-      rib[i * 4] = (17 + k).round().clamp(0, 255);
-      rib[i * 4 + 1] = (27 + k).round().clamp(0, 255);
-      rib[i * 4 + 2] = (50 + k).round().clamp(0, 255);
-      rib[i * 4 + 3] = 255;
-    }
-    const f = 256;
-    final fine = Uint8List(f * f * 4);
-    for (var i = 0; i < f * f; i++) {
-      final k = g() * 2.2;
-      // Couleurs « prémultipliées » : un point clair = (a, a, a, a), un point sombre = (0, 0, 0, a).
-      // Sans cela certains téléphones affichent une neige blanche à la place du grain.
-      final a = (k.abs() * 1.4).round().clamp(0, 255);
-      final c = k > 0 ? a : 0;
-      fine[i * 4] = c;
-      fine[i * 4 + 1] = c;
-      fine[i * 4 + 2] = c;
-      fine[i * 4 + 3] = a;
-    }
-    return [await _img(rib, n), await _img(fine, f)];
-  }
+  // Une promenade complète en 40 s, en boucle sans à-coup.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
 
   @override
   void dispose() {
@@ -91,7 +39,7 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
         RepaintBoundary(
           child: AnimatedBuilder(
             animation: _c,
-            builder: (context, _) => CustomPaint(painter: _RibbonsPainter(_c.value, _tex)),
+            builder: (context, _) => CustomPaint(painter: _GlowPainter(_c.value)),
           ),
         ),
         widget.child,
@@ -100,96 +48,51 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
   }
 }
 
-class _RibbonsPainter extends CustomPainter {
-  _RibbonsPainter(this.v, this.tex);
+class _GlowPainter extends CustomPainter {
+  _GlowPainter(this.v);
 
   final double v;
-  final List<ui.Image>? tex;
 
-  // Tracés relevés point par point sur l'affiche « Ladder Up » (x en largeur, y en hauteur).
-  static const _ribbons = <List<List<double>>>[
-    // Haut : part du coin haut-gauche, longe le haut puis sort par le haut.
-    [[-.02, -.05], [.02, .03], [.063, .062], [.115, .075], [.22, .08], [.32, .072], [.43, .05], [.53, .02], [.63, .007], [.72, 0], [.85, -.02], [.95, -.08]],
-    // Droite : descend le long du bord, se creuse vers la gauche, ressort à droite.
-    [[.975, -.05], [.985, .02], [.985, .085], [.965, .16], [.935, .216], [.922, .275], [.94, .313], [.965, .345], [1.0, .39], [1.06, .44]],
-    // Gauche : une bosse qui sort du bord et y revient.
-    [[-.08, .30], [0, .337], [.015, .40], [.02, .45], [.01, .51], [-.005, .55], [-.08, .58]],
-    // Bas : monte doucement de gauche à droite, s'arrondit puis plonge vers le bas.
-    [[-.05, .78], [0, .81], [.05, .84], [.1, .842], [.2, .832], [.3, .813], [.4, .789], [.5, .765], [.6, .74], [.7, .712], [.78, .684], [.835, .687], [.875, .713], [.897, .762], [.898, .815], [.885, .865], [.865, .92], [.84, .97], [.835, 1.06]],
-  ];
+  // Couleurs relevées sur l'image de référence.
+  static const _deep = Color(0xFF020A4C);   // bleu nuit (coins sombres)
+  static const _mid = Color(0xFF02056F);    // bleu foncé
+  static const _bright = Color(0xFF0108F4); // bleu vif (la lueur)
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final rect = Offset.zero & size;
-    // Dégradé de l'affiche : marine en haut, bleu roi en bas, coin haut-gauche plus clair.
+    final a = v * 2 * math.pi;
+    // Fond : bleu nuit, un peu moins sombre au centre.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF040943), Color(0xFF050A5E), Color(0xFF060A78), Color(0xFF03038E)],
-          stops: [0, .45, .68, 1],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_mid, _deep, _mid],
         ).createShader(rect),
     );
+    // La lueur bleu vif : elle parcourt toute la surface (boucle fermée, sans saut).
+    final c = Offset(
+      w * (.5 + .55 * math.cos(a) + .1 * math.sin(2 * a)),
+      h * (.5 + .55 * math.sin(a + .9) + .08 * math.cos(3 * a)),
+    );
+    final r = math.max(w, h) * 1.05;
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = ui.Gradient.radial(Offset.zero, math.max(w, h) * .42, const [Color(0xCC0A0C92), Color(0x000A0C92)]),
+        ..shader = ui.Gradient.radial(
+          c,
+          r,
+          [_bright, _bright.withAlpha(150), _bright.withAlpha(45), _bright.withAlpha(0)],
+          [0, .3, .62, 1],
+        ),
     );
-
-    final t = v * 2 * math.pi, m = math.min(w, h);
-    final band = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = math.max(30.0, m * .09)
-      ..blendMode = BlendMode.plus;
-    final tx = tex;
-    if (tx != null) {
-      final mx = Float64List(16)
-        ..[0] = 2
-        ..[5] = 2
-        ..[10] = 1
-        ..[15] = 1;
-      band
-        ..filterQuality = FilterQuality.low
-        ..shader = ImageShader(tx[0], TileMode.repeated, TileMode.repeated, mx);
-    } else {
-      band.color = const Color(0xFF111B32);
-    }
-    for (var k = 0; k < _ribbons.length; k++) {
-      final pts = _ribbons[k];
-      // Mouvement bien visible (≈ 4 % de l'écran), nul au départ du cycle.
-      final pp = [
-        for (var i = 0; i < pts.length; i++)
-          Offset(
-            w * pts[i][0] + (math.sin(t + k * 2 + i * .7) - math.sin(k * 2 + i * .7)) * m * .045,
-            h * pts[i][1] + (math.cos(t + k * 2 + i * .7) - math.cos(k * 2 + i * .7)) * m * .04,
-          ),
-      ];
-      final path = Path()..moveTo(pp[0].dx, pp[0].dy);
-      for (var i = 0; i < pp.length - 1; i++) {
-        final a = pp[math.max(0, i - 1)], b = pp[i], c = pp[i + 1], d = pp[math.min(pp.length - 1, i + 2)];
-        path.cubicTo(b.dx + (c.dx - a.dx) / 6, b.dy + (c.dy - a.dy) / 6, c.dx - (d.dx - b.dx) / 6, c.dy - (d.dy - b.dy) / 6, c.dx, c.dy);
-      }
-      canvas.drawPath(path, band);
-    }
-
-    // Grain de sable très léger sur tout le fond.
-    if (tx != null) {
-      final id = Float64List(16)
-        ..[0] = 1
-        ..[5] = 1
-        ..[10] = 1
-        ..[15] = 1;
-      canvas.drawRect(rect, Paint()..shader = ImageShader(tx[1], TileMode.repeated, TileMode.repeated, id));
-    }
   }
 
   @override
-  bool shouldRepaint(_RibbonsPainter old) => old.v != v || old.tex != tex;
+  bool shouldRepaint(_GlowPainter old) => old.v != v;
 }
 
 /// Logo Conacce TV traversé par un reflet de lumière toutes les quelques secondes.
