@@ -127,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
           if (une.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SectionTitle(p.titleOr('À la une'), onSeeAll: () => seeVideos(null)),
-            _Feed(items: une),
+            _VideoRow(items: une),
           ]);
         case 'forts':
           if (forts.isEmpty) return const SizedBox.shrink();
@@ -259,7 +259,11 @@ class HomeScreen extends ConsumerWidget {
         : featured.isLoading
             ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
             : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les bannières de l’accueil apparaîtront ici.'));
-    final heroFirst = parts.isNotEmpty && parts.first.key == 'banner';
+    const hidden = {'banner', 'une', 'forts', 'bio', 'oeuvres', 'ecouter', 'contact'};
+    final order = <HomePart>[
+      for (final key in const ['une', 'forts']) ...parts.where((p) => p.key == key),
+      ...parts.where((p) => !hidden.contains(p.key)),
+    ];
     final onAirNow = ref.watch(liveStreamProvider).valueOrNull?.canPlay ?? false;
     // En-tête sombre (comme une appli vidéo) : logo, recherche, messagerie ;
     // puis les « chaînes » de la Conacce en ronds, et les filtres en pastilles.
@@ -305,20 +309,13 @@ class HomeScreen extends ConsumerWidget {
         children: [
           // En-tête blanc à la courbe (comme une couverture de magazine) ; la bannière glisse dessous.
           header,
-          if (heroFirst) hero(),
+          if (parts.any((p) => p.key == 'banner')) hero(),
 
-          // Les parties de l'accueil, dans l'ordre choisi dans la régie (« Organisation de l'accueil »).
-          for (var k = heroFirst ? 1 : 0; k < parts.length; k++)
-            if (!(parts[k].key == 'radio' && k > 0 && parts[k - 1].key == 'tv' && width >= 760))
-              parts[k].key == 'banner' ? hero() : MaxWidth(maxWidth: 1000, child: part(parts[k], k + 1 < parts.length ? parts[k + 1] : null)),
-
-          MaxWidth(
-            maxWidth: 1000,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 26),
-              child: Text(settings.text('footer', '© Conacce Afrique · Tous droits réservés'), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-            ),
-          ),
+          // Accueil épuré : la bannière, « À la une » puis « Temps forts » (rangées qui défilent seules),
+          // ensuite le reste choisi dans la régie. Le Général, Nos œuvres, Écouter et Écrivez-nous ne s'affichent plus ici.
+          for (var k = 0; k < order.length; k++)
+            if (!(order[k].key == 'radio' && k > 0 && order[k - 1].key == 'tv' && width >= 760))
+              MaxWidth(maxWidth: 1000, child: part(order[k], k + 1 < order.length ? order[k + 1] : null)),
         ],
       ),
     );
