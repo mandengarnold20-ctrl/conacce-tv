@@ -58,8 +58,6 @@ class HomeScreen extends ConsumerWidget {
         _go(ref, AppTab.ccc);
       case 'ciu':
         _go(ref, AppTab.ciu);
-      case 'kanodi':
-        _go(ref, AppTab.kanodi);
       case 'videos':
         _go(ref, AppTab.videos);
       case 'contact':
@@ -177,7 +175,7 @@ class HomeScreen extends ConsumerWidget {
                 items: [
                   _OrgItem('ccc', 'CCC', Icons.groups_rounded, () => _go(ref, AppTab.ccc)),
                   _OrgItem('ciu', 'CIU', Icons.school_rounded, () => _go(ref, AppTab.ciu)),
-                  _OrgItem('kanodi', 'Kanodi', Icons.volunteer_activism_rounded, () => _go(ref, AppTab.kanodi)),
+                  _OrgItem('kanodi', 'Kanodi', Icons.volunteer_activism_rounded, () => openSection(context, 'Kanodi', const OrgScreen.kanodi())),
                   _OrgItem(null, 'CCA', Icons.public_rounded, () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca()),
                       fullName: 'Conacce Chaplains Afrique', asset: 'assets/images/conacce_chaplains.png'),
                 ],

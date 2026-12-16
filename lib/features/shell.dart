@@ -21,9 +21,9 @@ import 'org_screen.dart';
 import 'radio_screen.dart';
 import 'sermons_screen.dart';
 
-/// Menu de l'appli Conacce Afrique : Accueil, Le Général, TV, Radio, Vidéos, CCC, CIU, Kanodi, Contact.
+/// Menu de l'appli Conacce Afrique : Accueil, Le Général, TV, Radio, Vidéos, CCC, CIU, Contact.
 /// (CCA, cultes, audio, musique et Œuvres d'Or s'ouvrent depuis l'Accueil ; le mur des commentaires depuis la TV.)
-enum AppTab { home, general, tv, radio, videos, ccc, ciu, kanodi, contact }
+enum AppTab { home, general, tv, radio, videos, ccc, ciu, contact }
 
 final currentTabProvider = StateProvider<AppTab>((ref) => AppTab.home);
 
@@ -111,7 +111,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  static const _pages = [HomeScreen(), BioScreen(), LiveScreen(), RadioScreen(), SermonsScreen.cultes(), OrgScreen.ccc(), OrgScreen.ciu(), OrgScreen.kanodi(), ContactScreen(asTab: true)];
+  static const _pages = [HomeScreen(), BioScreen(), LiveScreen(), RadioScreen(), SermonsScreen.cultes(), OrgScreen.ccc(), OrgScreen.ciu(), ContactScreen(asTab: true)];
 
   Timer? _lockCheck;
 
@@ -169,7 +169,6 @@ class _AppShellState extends ConsumerState<AppShell> {
       (const Icon(Icons.smart_display_rounded), 'Vidéos'),
       (const Icon(Icons.groups_rounded), 'CCC'),
       (const Icon(Icons.school_rounded), 'CIU'),
-      (const Icon(Icons.volunteer_activism_rounded), 'Kanodi'),
       (const Icon(Icons.mail_rounded), 'Contact'),
     ];
     // Filigrane du logo CONACCE Chaplains : seulement sur les pages qui parlent de la Conacce.
