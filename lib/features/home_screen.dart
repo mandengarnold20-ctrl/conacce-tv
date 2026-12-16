@@ -107,8 +107,12 @@ class HomeScreen extends ConsumerWidget {
               BannerSlide(image: s.coverUrl, title: s.title, subtitle: s.speaker, play: true, onTap: () => openSermon(context, s)),
           ];
     // « À la une » : les vidéos choisies dans la régie (sinon les plus récentes) ; « Temps forts » : la catégorie du même nom.
-    final une = (featured.valueOrNull ?? const <Sermon>[]).where((v) => v.category != SermonCategory.tempsForts).toList();
-    final forts = ref.watch(sermonsProvider(('cultes', SermonCategory.tempsForts))).valueOrNull ?? const <Sermon>[];
+    // « À la une » : uniquement les vidéos du Général (page Cultes) — celles cochées « À la une », sinon les plus récentes.
+    // « Temps forts » : les vidéos de la Conacce.
+    final cultes = ref.watch(sermonsProvider(('cultes', null))).valueOrNull ?? const <Sermon>[];
+    final uneChosen = (featured.valueOrNull ?? const <Sermon>[]).where((v) => v.section == 'cultes').toList();
+    final une = uneChosen.isNotEmpty ? uneChosen : cultes.take(12).toList();
+    final forts = ref.watch(sermonsProvider(('conacce', null))).valueOrNull ?? const <Sermon>[];
     void seeVideos(SermonCategory? c) {
       ref.read(sermonCategoryProvider.notifier).state = c;
       _go(ref, AppTab.videos);
@@ -132,7 +136,10 @@ class HomeScreen extends ConsumerWidget {
         case 'forts':
           if (forts.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SectionTitle(p.titleOr('Temps forts'), onSeeAll: () => seeVideos(SermonCategory.tempsForts)),
+            SectionTitle(p.titleOr('Temps forts'), onSeeAll: () {
+              ref.read(videoSectionProvider.notifier).state = 'conacce';
+              openSection(context, p.titleOr('Temps forts'), const Padding(padding: EdgeInsets.only(top: kToolbarHeight), child: SermonsScreen()));
+            }),
             _VideoRow(items: forts),
           ]);
         case 'tv':
