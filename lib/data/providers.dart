@@ -164,12 +164,13 @@ final sermonCategoryProvider = StateProvider<SermonCategory?>((ref) => null);
 /// Rubrique affichée dans l'onglet Vidéos : « cultes » ou « conacce ».
 final videoSectionProvider = StateProvider<String>((ref) => 'conacce');
 
-/// Vidéos publiées d'une rubrique (et d'une catégorie), du plus récent au plus ancien.
+/// Vidéos publiées d'une rubrique (et d'une catégorie) : d'abord celles mises « en tête », puis du plus récent au plus ancien.
 final sermonsProvider = FutureProvider.family<List<Sermon>, (String, SermonCategory?)>((ref, key) async {
   final (section, category) = key;
   var q = _db.from('sermons').select().eq('is_published', true).eq('section', section);
   if (category != null) q = q.eq('category', category.name);
-  final rows = await q.order('preached_on', ascending: false, nullsFirst: false).order('created_at', ascending: false).limit(200);
+  // Les vidéos « toujours en tête » (choisies dans la régie) passent avant les autres.
+  final rows = await q.order('pinned_at', ascending: false, nullsFirst: false).order('preached_on', ascending: false, nullsFirst: false).order('created_at', ascending: false).limit(200);
   return rows.map(Sermon.fromMap).toList();
 });
 

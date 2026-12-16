@@ -935,11 +935,11 @@ const ENT = {
     select: '*', order: ['created_at', false], empty: 'Aucun culte pour le moment. Cliquez sur « + Ajouter ».',
     name: r => r.title, img: r => r.thumbnail_url || ytThumb(r.video_url),
     sub: r => [label(SECTIONS, r.section || 'cultes'), !isCulte(r) && countryLabel(r.country), isCulte(r) ? label(CATS, r.category) : label(VCATS, r.category === 'spots' ? 'spots' : 'autre'), isCulte(r) && r.speaker, isCulte(r) && r.preached_on && new Date(r.preached_on + 'T12:00').toLocaleDateString('fr-FR'), fmtDur(r.duration), r.view_count ? r.view_count + ' vues' : ''].filter(Boolean).join(' · '),
-    badges: r => [ytId(r.video_url) ? ['YouTube'] : isFb(r.video_url) ? ['Facebook'] : r.video_url && ['Vidéo'], r.audio_url && ['Audio'], r.is_featured && ['Grand écran', 'green'], !r.is_published && ['Brouillon', 'red']].filter(Boolean),
+    badges: r => [r.pinned_at && ['En tête', 'green'], ytId(r.video_url) ? ['YouTube'] : isFb(r.video_url) ? ['Facebook'] : r.video_url && ['Vidéo'], r.audio_url && ['Audio'], r.is_featured && ['Grand écran', 'green'], !r.is_published && ['Brouillon', 'red']].filter(Boolean),
     fields: [
       { k: 'section', label: 'Page de l’appli', type: 'select', opts: SECTIONS, def: 'ccc', req: true, help: 'La page de l’appli où la vidéo apparaît : CCC, CIU, Kanodi, CCA ou Cultes.' },
       { k: 'country', label: 'Pays', type: 'select', opts: COUNTRY_OPTS, def: '', show: v => !isCulte(v), help: 'Dans l’appli, la vidéo apparaît sous ce pays (avec son drapeau) dans sa page.' },
-      { k: 'title', label: 'Titre de la vidéo', type: 'text', req: true },
+      { k: 'title', label: 'Titre de la vidéo (facultatif)', type: 'text', help: 'Laissé vide : le titre YouTube / Facebook (ou le nom du fichier) est repris automatiquement. Modifiable à tout moment.' },
       { k: 'category', label: 'Catégorie', type: 'select', opts: CATS, def: 'special', req: true, show: isCulte, help: 'Dans l’onglet Vidéos, les filtres sont : Temps forts, Culte spécial, Spots. Les « Temps forts » ont aussi leur ligne sur l’accueil, sous « À la une ».' },
       { k: 'category', label: 'Type', type: 'select', opts: VCATS, def: 'autre', show: v => !isCulte(v), help: '« Spot » : la vidéo apparaît aussi dans le filtre « Spots ».' },
       { k: 'speaker', label: 'Orateur', type: 'text', show: isCulte },
@@ -949,11 +949,15 @@ const ENT = {
       { k: 'thumbnail_url', label: 'Miniature', type: 'image', help: 'Image paysage (1280 × 720 conseillé).' },
       { k: 'duration', label: 'Durée (en secondes)', type: 'number', help: 'Remplie automatiquement quand vous envoyez un fichier.' },
       { k: 'description', label: 'Description', type: 'textarea', rows: 6 },
+      { k: 'pinned_at', label: 'Toujours en tête de sa page (même quand de nouvelles vidéos arrivent)', type: 'checkbox', help: 'Les vidéos cochées restent en haut de leur page dans l’appli, jusqu’à ce que vous les décochiez. Autant que vous voulez : 5 ou plus.' },
       { k: 'is_featured', label: 'Afficher dans « À la une » sur l’accueil', type: 'checkbox', help: '7 vidéos au maximum, toutes pages confondues. Voir le menu « À la une (accueil) ».' },
       { k: 'is_downloadable', label: 'Autoriser l’écoute hors connexion', type: 'checkbox', def: true },
       { k: 'is_published', label: 'Publié (visible dans l’appli)', type: 'checkbox', def: true },
     ],
+    pinned: true, bulk: 'videos',
+    check: async v => { if (!String(v.title || '').trim()) v.title = await autoVideoTitle(v.video_url || v.audio_url); return null; },
     validate: v => {
+      if (v.pinned_at === true) v.pinned_at = new Date().toISOString(); else if (!v.pinned_at) v.pinned_at = null;
       if (!isCulte(v)) { if (v.category !== 'spots') v.category = 'autre'; v.speaker = null; v.preached_on = null; }
       return (!v.video_url && !v.audio_url) ? 'Ajoutez la vidéo (lien ou fichier).' : null;
     },
@@ -1469,7 +1473,7 @@ async function showList(key) {
     h('div', { class: 'head' },
       h('div', {}, h('h1', {}, E.title), h('p', { class: 'intro' }, E.intro)),
       h('div', { class: 'tools' },
-        E.bulk ? bulkBox(key) : null,
+        E.bulk ? (E.bulk === 'videos' ? videoBulkBox(key) : bulkBox(key)) : null,
         h('button', { class: 'btn' + (E.bulk ? '' : ' primary'), onclick: () => openForm(key, null) }, 'Ajouter'))),
     search, list);
   let query = sb.from(E.table).select(E.select);
@@ -1477,6 +1481,7 @@ async function showList(key) {
   const { data, error } = await query.order(E.order[0], { ascending: E.order[1], nullsFirst: false }).limit(1000);
   if (current !== key) return;
   if (error) { list.textContent = ''; list.append(h('div', { class: 'empty bad' }, friendly(error))); return; }
+  if (E.pinned) data.sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0) || (a.pinned_at && b.pinned_at ? String(b.pinned_at).localeCompare(String(a.pinned_at)) : 0));
   const draw = () => {
     const q = norm(search.value);
     list.textContent = '';
@@ -1491,6 +1496,7 @@ async function showList(key) {
           E.sub ? h('div', { class: 's' }, E.sub(r)) : null,
           E.badges ? h('div', { style: 'margin-top:4px' }, E.badges(r).map(([t, c]) => h('span', { class: 'badge ' + (c || '') }, t))) : null),
         h('div', { class: 'acts' },
+          E.pinned ? h('button', { class: 'btn small', onclick: () => togglePin(key, r) }, r.pinned_at ? 'Retirer de la tête' : 'Mettre en tête') : null,
           h('button', { class: 'btn small', onclick: () => openForm(key, r) }, 'Modifier'),
           h('button', { class: 'btn small danger', onclick: () => remove(key, r) }, 'Supprimer'))));
     }
@@ -1541,6 +1547,109 @@ function bulkBox(key) {
     if (current === key) show(key);
   });
   return h('div', { class: 'bulk' }, album, country, btn, input);
+}
+
+// Titre automatique d'une vidéo : celui de YouTube / Facebook, sinon le nom du fichier, sinon la date du jour.
+async function autoVideoTitle(url, file) {
+  if (file) {
+    const t = file.name.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (t) return t.slice(0, 200);
+  }
+  const u = String(url || '').trim();
+  const id = u && ytId(u);
+  const tries = [];
+  if (id) tries.push('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+  if (u && (id || isFb(u))) tries.push('https://noembed.com/embed?url=' + encodeURIComponent(u));
+  for (const t of tries) {
+    try { const r = await fetch(t); if (r.ok) { const j = await r.json(); if (j && j.title) return String(j.title).slice(0, 200); } } catch (_) {}
+  }
+  if (u && !id && !isFb(u)) {
+    try {
+      const n = decodeURIComponent(new URL(u).pathname.split('/').pop() || '').replace(/\.[^.]+$/, '').replace(/^\d{10,}-/, '').replace(/[-_]+/g, ' ').trim();
+      if (n && !/^(index|master|playlist|manifest|video)$/i.test(n)) return n.slice(0, 200);
+    } catch (_) {}
+  }
+  return 'Vidéo du ' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// « Toujours en tête » : la vidéo reste en haut de sa page dans l'appli, même quand de nouvelles arrivent.
+async function togglePin(key, r) {
+  const pinned_at = r.pinned_at ? null : new Date().toISOString();
+  const { error } = await sb.from(ENT[key].table).update({ pinned_at }).eq('id', r.id);
+  if (error) return toast(/pinned_at/.test(error.message || '') ? 'Base à mettre à jour (migration v29).' : friendly(error), true);
+  toast(pinned_at ? '« ' + ENT[key].name(r) + ' » reste maintenant en tête de sa page.' : 'Vidéo retirée de la tête de page.');
+  show(key);
+}
+
+// Plusieurs vidéos d'un coup : liens collés (un par ligne) et/ou fichiers. Titre facultatif, modifiable ensuite.
+function videoBulkBox(key) {
+  return h('button', { class: 'btn primary', type: 'button', onclick: open }, 'Ajouter plusieurs vidéos');
+  function open() {
+    const fld = (label, ctl, help) => h('div', { class: 'fld' }, h('label', {}, label, ctl), help ? h('div', { class: 'help' }, help) : null);
+    const section = h('select', {}, SECTIONS.map(([v, l]) => h('option', { value: v }, l)));
+    section.value = 'cultes';
+    const country = h('select', {}, COUNTRY_OPTS.map(([v, l]) => h('option', { value: v }, l)));
+    const cat = h('select', {}, CATS.map(([v, l]) => h('option', { value: v }, l)));
+    cat.value = 'special';
+    const pin = h('input', { type: 'checkbox' });
+    const countryRow = fld('Pays', country);
+    const catRow = fld('Catégorie', cat);
+    const sync = () => { const c = section.value === 'cultes'; countryRow.classList.toggle('hidden', c); catRow.classList.toggle('hidden', !c); };
+    section.addEventListener('change', sync); sync();
+    const links = h('textarea', { rows: 8, placeholder: 'https://youtu.be/…\nhttps://www.youtube.com/watch?v=…\nhttps://www.facebook.com/…' });
+    const input = h('input', { type: 'file', accept: 'video/mp4,video/*', multiple: true, class: 'hidden' });
+    const picked = h('div', { class: 'help' }, 'Aucun fichier choisi.');
+    input.addEventListener('change', () => { picked.textContent = input.files.length ? input.files.length + ' fichier(s) : ' + [...input.files].map(f => f.name).join(', ') : 'Aucun fichier choisi.'; });
+    const status = h('div', { class: 'help', style: 'margin-top:10px;white-space:pre-wrap' });
+    const go = h('button', { class: 'btn primary', type: 'button' }, 'Tout ajouter');
+    const close = () => { if (!go.disabled) overlay.remove(); };
+    const overlay = h('div', { class: 'overlay', onclick: e => e.target === overlay && close() },
+      h('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'true' },
+        h('header', {}, h('h2', {}, 'Ajouter plusieurs vidéos'), h('button', { class: 'btn ghost small', onclick: close }, 'Retirer')),
+        h('div', { class: 'body' },
+          h('p', { class: 'intro' }, 'Aucun titre à taper : le titre YouTube / Facebook (ou le nom du fichier) est repris automatiquement. Vous pourrez tout changer ensuite avec « Modifier ».'),
+          fld('Page de l’appli', section), countryRow, catRow,
+          fld('Liens YouTube ou Facebook (un par ligne)', links),
+          h('div', { class: 'fld' }, h('label', {}, 'Ou fichiers vidéo (' + MAX_MB + ' Mo maximum chacun)'), h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, 'Choisir des fichiers'), input, picked),
+          h('div', { class: 'fld' }, h('label', { class: 'check' }, pin, 'Mettre ces vidéos en tête de leur page')),
+          status),
+        h('footer', {}, h('button', { class: 'btn ghost', onclick: close }, 'Annuler'), go)));
+    document.body.append(overlay);
+    links.focus();
+    go.addEventListener('click', async () => {
+      const urls = [...new Set(links.value.split(/\s+/).map(x => x.trim()).filter(x => /^https?:\/\//i.test(x)))];
+      const files = [...input.files];
+      if (!urls.length && !files.length) return toast('Collez au moins un lien ou choisissez un fichier.', true);
+      const culte = section.value === 'cultes';
+      const base = { section: section.value, country: culte ? null : (country.value || null), category: culte ? cat.value : 'autre', is_published: true, is_downloadable: true };
+      if (pin.checked) base.pinned_at = new Date().toISOString();
+      go.disabled = true; uploading++;
+      const total = urls.length + files.length; let n = 0, ok = 0; const fails = [];
+      for (const u of urls) {
+        n++; status.textContent = 'Vidéo ' + n + ' / ' + total + ' : recherche du titre…';
+        try {
+          const { error } = await sb.from('sermons').insert({ ...base, video_url: u, title: await autoVideoTitle(u) });
+          if (error) throw error; ok++;
+        } catch (e) { fails.push(u + ' : ' + friendly(e)); }
+      }
+      for (const f of files) {
+        n++;
+        try {
+          if (f.size > MAX_MB * 1024 * 1024) throw new Error('trop lourd (maximum ' + MAX_MB + ' Mo)');
+          const duration = await readDuration(f);
+          const url = await upload('media', f, p => { status.textContent = 'Vidéo ' + n + ' / ' + total + ' : envoi de « ' + f.name + ' » ' + Math.round(p * 100) + ' %'; });
+          const row = { ...base, video_url: url, title: await autoVideoTitle(url, f) };
+          if (duration) row.duration = duration;
+          const { error } = await sb.from('sermons').insert(row);
+          if (error) throw error; ok++;
+        } catch (e) { fails.push(f.name + ' : ' + (e && e.message ? e.message : friendly(e))); }
+      }
+      uploading--; go.disabled = false;
+      if (fails.length) { status.textContent = ok + ' ajoutée(s). Non ajoutées :\n' + fails.join('\n'); toast(ok + ' vidéo(s) ajoutée(s), ' + fails.length + ' en échec.', true); }
+      else { overlay.remove(); toast(ok + ' vidéo(s) ajoutée(s), visibles dans l’appli.'); }
+      if (ok && current === key) show(key);
+    });
+  }
 }
 
 async function remove(key, r) {
