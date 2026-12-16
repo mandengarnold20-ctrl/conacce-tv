@@ -2007,7 +2007,7 @@ async function showInbox(kind = 'contact') {
   for (const m of data) { const k = m.country_code || '??'; byCountry[k] = (byCountry[k] || 0) + 1; }
   main.append(h('div', { class: 'panel' }, h('h2', {}, 'Pays'),
     h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px' }, Object.entries(byCountry).sort((a, b) => b[1] - a[1]).map(([c, n]) =>
-      h('span', { class: 'badge', style: 'font-size:14px;padding:6px 10px' }, flag(c) + ' ' + (data.find(m => (m.country_code || '??') === c).country_name || 'Inconnu') + ' · ' + n)))));
+      h('span', { class: 'badge', style: 'font-size:14px;padding:6px 10px' }, flag(c) + ' ' + (data.find(m => (m.country_code || '??') === c).country_name || (c !== '??' ? countryLabel(c).replace(/^\S+\s/, '') : 'Inconnu')) + ' · ' + n)))));
   const list = h('div', { class: 'list' });
   for (const m of data) {
     const read = h('button', { class: 'btn small' }, prayer ? (m.is_read ? 'Remettre à prier' : 'Marquer comme prié') : (m.is_read ? 'Marquer non lu' : 'Marquer lu'));
@@ -2016,7 +2016,7 @@ async function showInbox(kind = 'contact') {
     const row = h('div', { class: 'item', style: 'grid-template-columns:52px 1fr auto' + (m.is_read ? ';opacity:.65' : '') },
       h('div', { class: 'thumb', style: 'font-size:30px;display:grid;place-items:center' }, flag(m.country_code)),
       h('div', {},
-        h('div', { class: 't' }, (m.is_read ? (prayer ? 'Prié · ' : '') : 'Nouveau · ') + m.name + ' · ' + (m.country_name || 'Pays inconnu')),
+        h('div', { class: 't' }, (m.is_read ? (prayer ? 'Prié · ' : '') : 'Nouveau · ') + m.name + ' · ' + (m.country_name || (m.country_code ? countryLabel(m.country_code) : 'Pays inconnu'))),
         h('div', { class: 's' }, new Date(m.created_at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }), contact.length ? ' · ' : '', ...contact.flatMap((c, i) => i ? [' · ', c] : [c])),
         h('div', { style: 'white-space:pre-wrap;margin-top:6px' }, m.body)),
       h('div', { class: 'acts' }, read, del));

@@ -94,6 +94,12 @@ final shownWallCommentsProvider = Provider.autoDispose<AsyncValue<List<WallComme
   return ref.watch(wallCommentsProvider).whenData((list) => list.where((c) => !mod.hides(c)).toList());
 });
 
+/// Les commentaires d'une vidéo, sans les personnes masquées ni les messages signalés.
+final shownVideoCommentsProvider = Provider.autoDispose.family<AsyncValue<List<WallComment>>, String>((ref, sermonId) {
+  final mod = ref.watch(moderationProvider);
+  return ref.watch(videoCommentsProvider(sermonId)).whenData((list) => list.where((c) => !mod.hides(c)).toList());
+});
+
 /// Signale un commentaire à la régie. À 3 signalements, il est masqué pour tout le monde.
 Future<void> reportComment({required String commentId, required String visitorId, String? reason}) async {
   await Supabase.instance.client.rpc('report_comment', params: {

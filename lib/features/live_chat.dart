@@ -47,7 +47,7 @@ class _LiveCommentsFeedState extends ConsumerState<LiveCommentsFeed> {
     final offset = ref.watch(serverClockOffsetProvider).valueOrNull ?? Duration.zero;
     final since = DateTime.now().add(offset).subtract(const Duration(minutes: 1));
     final comments = (ref.watch(shownWallCommentsProvider).valueOrNull ?? const <WallComment>[])
-        .where((c) => c.createdAt.isAfter(since))
+        .where((c) => c.sermonId == null && c.createdAt.isAfter(since))
         .toList();
     if (comments.isEmpty) {
       return const Align(
@@ -216,7 +216,10 @@ class _Swoosh extends CustomPainter {
 
 /// Zone pour écrire un message (le prénom est mémorisé sur l'appareil).
 class LiveComposer extends StatefulWidget {
-  const LiveComposer({super.key});
+  const LiveComposer({super.key, this.sermonId});
+
+  /// Vidéo commentée (absent : commentaire sous la TV).
+  final String? sermonId;
 
   @override
   State<LiveComposer> createState() => _ComposerState();
@@ -225,7 +228,6 @@ class LiveComposer extends StatefulWidget {
 class _ComposerState extends State<LiveComposer> {
   final _name = TextEditingController();
   final _body = TextEditingController();
-  String? _country;
   bool _sending = false;
 
   @override
@@ -235,7 +237,6 @@ class _ComposerState extends State<LiveComposer> {
       if (!mounted) return;
       final saved = p.getString('comment_name');
       if (saved != null) _name.text = saved;
-      setState(() => _country = p.getString('comment_country'));
     });
   }
 
@@ -247,22 +248,19 @@ class _ComposerState extends State<LiveComposer> {
   }
 
   Future<void> _send() async {
-    final name = _name.text.trim();
+    // Prénom facultatif ; le pays est ajouté automatiquement d'après la connexion (rien à choisir).
+    final typed = _name.text.trim();
+    final name = typed.isEmpty ? 'Anonyme' : typed;
     final body = _body.text.trim();
     final messenger = ScaffoldMessenger.maybeOf(context);
-    if (name.isEmpty) {
-      messenger?.showSnackBar(const SnackBar(content: Text('Indiquez votre prénom.')));
-      return;
-    }
     if (body.isEmpty) return;
     // Première fois : les règles des commentaires, à accepter.
     if (!await ensureCommentRules(context) || !mounted) return;
     setState(() => _sending = true);
     try {
-      await sendWallComment(name: name, body: body, countryCode: _country, visitorId: await Analytics.visitorId());
+      await sendWallComment(name: name, body: body, sermonId: widget.sermonId, visitorId: await Analytics.visitorId());
       final p = await SharedPreferences.getInstance();
-      p.setString('comment_name', name);
-      if (_country != null) p.setString('comment_country', _country!);
+      if (typed.isNotEmpty) p.setString('comment_name', typed);
       _body.clear();
       if (mounted) FocusScope.of(context).unfocus();
     } catch (e) {
@@ -296,34 +294,13 @@ class _ComposerState extends State<LiveComposer> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(
-          child: TextField(
-            controller: _name,
-            maxLength: 40,
-            textCapitalization: TextCapitalization.words,
-            style: const TextStyle(fontSize: 14),
-            decoration: _deco('Votre prénom').copyWith(counterText: ''),
-          ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () async {
-            final code = await pickCountry(context);
-            if (code != null) setState(() => _country = code);
-          },
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(color: const Color(0x330B1463), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x22FFFFFF))),
-            alignment: Alignment.center,
-            child: Text(
-              _country == null ? 'Votre pays' : '${countryFlag(_country)}  ${countryName(_country) ?? _country}',
-              style: TextStyle(color: _country == null ? AppColors.muted : Colors.white, fontSize: 13),
-            ),
-          ),
-        ),
-      ]),
+      TextField(
+        controller: _name,
+        maxLength: 40,
+        textCapitalization: TextCapitalization.words,
+        style: const TextStyle(fontSize: 14),
+        decoration: _deco('Votre prénom (facultatif)').copyWith(counterText: ''),
+      ),
       const SizedBox(height: 8),
       Row(children: [
         Expanded(
@@ -375,12 +352,44 @@ class _Bubble extends StatelessWidget {
           Expanded(
             child: Text(comment.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 12, color: AppColors.sunYellow)),
           ),
-          Text(DateFormat('HH:mm').format(comment.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+          Text(_when(comment.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
           CommentMoreButton(comment: comment),
         ]),
         const SizedBox(height: 3),
         Text(comment.body, style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.35)),
       ]),
     );
+  }
+}
+
+/// Heure du jour, ou date et heure pour un message plus ancien.
+String _when(DateTime d) {
+  final n = DateTime.now();
+  final today = d.year == n.year && d.month == n.month && d.day == n.day;
+  return DateFormat(today ? 'HH:mm' : 'dd/MM/yyyy HH:mm').format(d);
+}
+
+/// Sous une vidéo : son espace de commentaires. Prénom facultatif, pays détecté automatiquement.
+class VideoComments extends ConsumerWidget {
+  const VideoComments({super.key, required this.sermonId});
+
+  final String sermonId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final comments = ref.watch(shownVideoCommentsProvider(sermonId));
+    final list = comments.valueOrNull ?? const <WallComment>[];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(list.isEmpty ? 'Commentaires' : 'Commentaires (${list.length})', style: AppTheme.title(size: 17, weight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      LiveComposer(sermonId: sermonId),
+      const SizedBox(height: 14),
+      if (comments.isLoading && list.isEmpty)
+        const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+      else if (list.isEmpty)
+        const Text('Soyez le premier à laisser un commentaire sur cette vidéo.', style: TextStyle(color: AppColors.muted, fontSize: 13))
+      else
+        for (final c in list) Padding(padding: const EdgeInsets.only(bottom: 8), child: _Bubble(comment: c)),
+    ]);
   }
 }

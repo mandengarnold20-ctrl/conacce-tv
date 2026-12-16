@@ -291,14 +291,27 @@ final wallCommentsProvider = StreamProvider.autoDispose<List<WallComment>>((ref)
 });
 
 /// Publie un message sur le mur de commentaires.
-Future<void> sendWallComment({required String name, required String body, required String visitorId, String? countryCode}) async {
+/// Le pays est ajouté par la base d'après la connexion de la personne.
+Future<void> sendWallComment({required String name, required String body, required String visitorId, String? countryCode, String? sermonId}) async {
   await _db.from('wall_comments').insert({
     'name': name.trim(),
     'body': body.trim(),
     'visitor_id': visitorId,
     if (countryCode != null) 'country_code': countryCode,
+    if (sermonId != null) 'sermon_id': sermonId,
   });
 }
+
+/// Commentaires d'une vidéo, mis à jour en direct.
+final videoCommentsProvider = StreamProvider.autoDispose.family<List<WallComment>, String>((ref, sermonId) {
+  return _db
+      .from('wall_comments')
+      .stream(primaryKey: ['id'])
+      .eq('sermon_id', sermonId)
+      .order('created_at', ascending: false)
+      .limit(200)
+      .map((rows) => rows.map(WallComment.fromMap).toList());
+});
 
 /// Envoie un message à la CONACCE (messagerie).
 Future<void> sendMessage({

@@ -16,6 +16,7 @@ import '../core/widgets/responsive.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import 'downloads.dart';
+import 'live_chat.dart';
 
 String _sermonMeta(Sermon s) => [
       s.speaker,
@@ -473,6 +474,8 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
                       const SizedBox(height: 18),
                       Text(s.description!, style: const TextStyle(color: AppColors.mist, height: 1.6)),
                     ],
+                    const SizedBox(height: 28),
+                    VideoComments(sermonId: s.id),
                   ]),
                 ),
               ]),

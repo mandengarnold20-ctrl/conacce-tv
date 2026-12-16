@@ -84,7 +84,7 @@ class ContactScreen extends ConsumerWidget {
                 const SizedBox(height: 28),
                 Text('Messagerie', style: AppTheme.title(size: 18, weight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('Prière, témoignage, question… Indiquez votre pays : votre drapeau apparaîtra avec votre message.',
+                const Text('Prière, témoignage, question… Votre pays est ajouté automatiquement à votre message.',
                     style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.5)),
                 const SizedBox(height: 14),
                 _MessageForm(prayerIntro: settings.text('prayer_intro', 'Confiez-nous votre sujet de prière : l’équipe priera pour vous. Votre demande reste privée.')),
@@ -177,10 +177,6 @@ class _MessageFormState extends State<_MessageForm> {
       messenger.showSnackBar(const SnackBar(content: Text('Indiquez votre nom et votre message.')));
       return;
     }
-    if (_country == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Choisissez votre pays.')));
-      return;
-    }
     setState(() => _sending = true);
     try {
       await sendMessage(
@@ -189,7 +185,7 @@ class _MessageFormState extends State<_MessageForm> {
         visitorId: await Analytics.visitorId(),
         countryCode: _country,
         countryName: countryName(_country),
-        email: _email.text,
+        email: null,
         phone: _phone.text,
         prayer: _prayer,
       );
@@ -264,22 +260,6 @@ class _MessageFormState extends State<_MessageForm> {
         ),
       const SizedBox(height: 12),
       TextField(controller: _name, maxLength: 60, textCapitalization: TextCapitalization.words, decoration: _deco('Votre nom', icon: Icons.person_rounded).copyWith(counterText: '')),
-      const SizedBox(height: 10),
-      InkWell(
-        onTap: _pickCountry,
-        borderRadius: BorderRadius.circular(14),
-        child: InputDecorator(
-          decoration: _deco('Votre pays'),
-          child: Row(children: [
-            Text(countryFlag(_country), style: const TextStyle(fontSize: 22)),
-            const SizedBox(width: 10),
-            Expanded(child: Text(countryName(_country) ?? 'Choisir un pays', style: TextStyle(color: _country == null ? AppColors.muted : Colors.white))),
-            const Icon(Icons.expand_more_rounded, color: AppColors.muted),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 10),
-      TextField(controller: _email, keyboardType: TextInputType.emailAddress, maxLength: 120, decoration: _deco('E-mail (facultatif)', icon: Icons.alternate_email_rounded).copyWith(counterText: '')),
       const SizedBox(height: 10),
       TextField(controller: _phone, keyboardType: TextInputType.phone, maxLength: 30, decoration: _deco('Téléphone / WhatsApp (facultatif)', icon: Icons.phone_rounded).copyWith(counterText: '')),
       const SizedBox(height: 10),
