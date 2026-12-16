@@ -1597,6 +1597,37 @@ function videoBulkBox(key) {
     const sync = () => { const c = section.value === 'cultes'; countryRow.classList.toggle('hidden', c); catRow.classList.toggle('hidden', !c); };
     section.addEventListener('change', sync); sync();
     const links = h('textarea', { rows: 8, placeholder: 'https://youtu.be/…\nhttps://www.youtube.com/watch?v=…\nhttps://www.facebook.com/…' });
+    // Toute une chaîne ou une playlist YouTube : on liste ses vidéos, on coche, on ajoute.
+    const chan = h('input', { type: 'url', placeholder: 'https://www.youtube.com/@NomDeLaChaine', style: 'flex:1;min-width:0' });
+    const found = h('div', {});
+    let picks = [];
+    const seek = h('button', { class: 'btn', type: 'button' }, 'Chercher les vidéos');
+    seek.addEventListener('click', async () => {
+      const u = chan.value.trim();
+      if (!/^https?:\/\//i.test(u)) return toast('Collez le lien de la chaîne ou de la playlist YouTube.', true);
+      seek.disabled = true; seek.textContent = 'Recherche…'; found.textContent = ''; picks = [];
+      try {
+        const { data, error } = await sb.functions.invoke('youtube-list', { body: { url: u } });
+        if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+        if (!data || data.error) throw new Error((data && data.error) || 'Aucune réponse.');
+        const have = new Set();
+        const ex = await sb.from('sermons').select('video_url').not('video_url', 'is', null).limit(5000);
+        for (const r of ex.data || []) { const id = ytId(r.video_url); if (id) have.add(id); }
+        picks = data.items.map(v => ({ ...v, box: h('input', { type: 'checkbox' }) }));
+        let fresh = 0;
+        const rows = picks.map(v => {
+          const dup = have.has(v.id);
+          v.box.checked = !dup; v.box.disabled = dup; if (!dup) fresh++;
+          return h('label', { style: 'display:flex;gap:10px;align-items:center;cursor:pointer;' + (dup ? 'opacity:.5' : '') }, v.box,
+            h('img', { src: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', alt: '', loading: 'lazy', style: 'width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none' }),
+            h('span', { style: 'font-size:13px' }, (v.title || 'Sans titre') + (v.short ? ' · Short' : '') + (dup ? ' · déjà dans l’appli' : '')));
+        });
+        const all = h('button', { class: 'btn small', type: 'button', onclick: () => { const on = picks.some(v => !v.box.disabled && !v.box.checked); picks.forEach(v => { if (!v.box.disabled) v.box.checked = on; }); } }, 'Tout cocher / décocher');
+        found.append(h('div', { class: 'help', style: 'margin:8px 0' }, (data.title ? '« ' + data.title.trim() + ' » : ' : '') + data.items.length + ' vidéo(s) trouvée(s), dont ' + fresh + ' nouvelle(s), déjà cochée(s).'), all,
+          h('div', { style: 'max-height:340px;overflow:auto;margin-top:8px;display:grid;gap:6px' }, rows));
+      } catch (e) { found.append(h('div', { class: 'help', style: 'color:#ff9b9b;margin-top:8px' }, e.message || String(e))); picks = []; }
+      seek.disabled = false; seek.textContent = 'Chercher les vidéos';
+    });
     const input = h('input', { type: 'file', accept: 'video/mp4,video/*', multiple: true, class: 'hidden' });
     const picked = h('div', { class: 'help' }, 'Aucun fichier choisi.');
     input.addEventListener('change', () => { picked.textContent = input.files.length ? input.files.length + ' fichier(s) : ' + [...input.files].map(f => f.name).join(', ') : 'Aucun fichier choisi.'; });
@@ -1607,9 +1638,10 @@ function videoBulkBox(key) {
       h('div', { class: 'drawer', role: 'dialog', 'aria-modal': 'true' },
         h('header', {}, h('h2', {}, 'Ajouter plusieurs vidéos'), h('button', { class: 'btn ghost small', onclick: close }, 'Retirer')),
         h('div', { class: 'body' },
-          h('p', { class: 'intro' }, 'Aucun titre à taper : le titre YouTube / Facebook (ou le nom du fichier) est repris automatiquement. Vous pourrez tout changer ensuite avec « Modifier ».'),
+          h('p', { class: 'intro' }, 'Aucun titre à taper : le titre YouTube / Facebook (ou le nom du fichier) est repris automatiquement. Vous pourrez tout changer ensuite, vidéo par vidéo, avec « Modifier ».'),
           fld('Page de l’appli', section), countryRow, catRow,
-          fld('Liens YouTube ou Facebook (un par ligne)', links),
+          h('div', { class: 'fld' }, h('label', {}, 'Toute une chaîne ou une playlist YouTube'), h('div', { style: 'display:flex;gap:8px' }, chan, seek), h('div', { class: 'help' }, 'Collez le lien de la chaîne (ex. https://www.youtube.com/@NomDeLaChaine) : ses vidéos récentes (une centaine) s’affichent. Décochez celles que vous ne voulez pas, puis « Tout ajouter ».'), found),
+          fld('Ou des liens YouTube / Facebook (un par ligne)', links),
           h('div', { class: 'fld' }, h('label', {}, 'Ou fichiers vidéo (' + MAX_MB + ' Mo maximum chacun)'), h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, 'Choisir des fichiers'), input, picked),
           h('div', { class: 'fld' }, h('label', { class: 'check' }, pin, 'Mettre ces vidéos en tête de leur page')),
           status),
@@ -1619,12 +1651,21 @@ function videoBulkBox(key) {
     go.addEventListener('click', async () => {
       const urls = [...new Set(links.value.split(/\s+/).map(x => x.trim()).filter(x => /^https?:\/\//i.test(x)))];
       const files = [...input.files];
-      if (!urls.length && !files.length) return toast('Collez au moins un lien ou choisissez un fichier.', true);
+      const chosen = picks.filter(v => v.box.checked && !v.box.disabled).reverse();
+      if (!urls.length && !files.length && !chosen.length) return toast('Cochez des vidéos, collez un lien ou choisissez un fichier.', true);
       const culte = section.value === 'cultes';
       const base = { section: section.value, country: culte ? null : (country.value || null), category: culte ? cat.value : 'autre', is_published: true, is_downloadable: true };
       if (pin.checked) base.pinned_at = new Date().toISOString();
       go.disabled = true; uploading++;
-      const total = urls.length + files.length; let n = 0, ok = 0; const fails = [];
+      const total = chosen.length + urls.length + files.length; let n = 0, ok = 0; const fails = [];
+      for (const v of chosen) {
+        n++; status.textContent = 'Vidéo ' + n + ' / ' + total + ' : « ' + (v.title || v.id) + ' »';
+        try {
+          const url = 'https://www.youtube.com/watch?v=' + v.id;
+          const { error } = await sb.from('sermons').insert({ ...base, video_url: url, title: v.title || await autoVideoTitle(url) });
+          if (error) throw error; ok++; v.box.checked = false; v.box.disabled = true;
+        } catch (e) { fails.push((v.title || v.id) + ' : ' + friendly(e)); }
+      }
       for (const u of urls) {
         n++; status.textContent = 'Vidéo ' + n + ' / ' + total + ' : recherche du titre…';
         try {
