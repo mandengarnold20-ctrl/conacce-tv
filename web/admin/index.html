@@ -1582,8 +1582,50 @@ async function togglePin(key, r) {
 }
 
 // Plusieurs vidéos d'un coup : liens collés (un par ligne) et/ou fichiers. Titre facultatif, modifiable ensuite.
+// Vignette d'une vidéo envoyée en fichier : une image prise dans la vidéo (vers 1,5 s).
+function videoFrame(src) {
+  return new Promise(res => {
+    const v = document.createElement('video');
+    v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    const done = b => { clearTimeout(t); try { v.removeAttribute('src'); v.load(); } catch (_) {} res(b); };
+    const t = setTimeout(() => done(null), 25000);
+    v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(1.5, (v.duration || 3) / 3); }, { once: true });
+    v.addEventListener('seeked', () => {
+      try {
+        const w = Math.min(1280, v.videoWidth || 1280), hh = Math.round(w * (v.videoHeight || 720) / (v.videoWidth || 1280));
+        const c = document.createElement('canvas'); c.width = w; c.height = hh;
+        c.getContext('2d').drawImage(v, 0, 0, w, hh);
+        c.toBlob(b => done(b), 'image/jpeg', .82);
+      } catch (_) { done(null); }
+    }, { once: true });
+    v.addEventListener('error', () => done(null), { once: true });
+    v.src = typeof src === 'string' ? src : URL.createObjectURL(src);
+  });
+}
+async function thumbFor(src) {
+  const b = await videoFrame(src);
+  if (!b) return null;
+  return await upload('media', new File([b], 'vignette-' + Date.now() + '.jpg', { type: 'image/jpeg' }), () => {});
+}
+// Les vidéos envoyées en fichier sans image : on leur crée une vignette.
+async function fillThumbs(key) {
+  const { data, error } = await sb.from('sermons').select('id,title,video_url,thumbnail_url').is('thumbnail_url', null).not('video_url', 'is', null).limit(1000);
+  if (error) return toast(friendly(error), true);
+  const todo = (data || []).filter(r => !ytId(r.video_url) && !isFb(r.video_url) && !/\.m3u8/i.test(r.video_url));
+  if (!todo.length) return toast('Toutes les vidéos ont déjà une image.');
+  let ok = 0;
+  for (let i = 0; i < todo.length; i++) {
+    toast('Vignettes : ' + (i + 1) + ' / ' + todo.length + '…');
+    try { const u = await thumbFor(todo[i].video_url); if (u) { const r = await sb.from('sermons').update({ thumbnail_url: u }).eq('id', todo[i].id); if (!r.error) ok++; } } catch (_) {}
+  }
+  toast(ok + ' vignette(s) créée(s) sur ' + todo.length + '.', ok < todo.length);
+  if (ok && current === key) show(key);
+}
+
 function videoBulkBox(key) {
-  return h('button', { class: 'btn primary', type: 'button', onclick: open }, 'Ajouter plusieurs vidéos');
+  return h('span', { style: 'display:inline-flex;gap:8px;flex-wrap:wrap' },
+    h('button', { class: 'btn primary', type: 'button', onclick: open }, 'Ajouter plusieurs vidéos'),
+    h('button', { class: 'btn', type: 'button', title: 'Pour les vidéos envoyées en fichier qui n’ont pas d’image', onclick: e => { const b = e.currentTarget; b.disabled = true; fillThumbs(key).finally(() => { b.disabled = false; }); } }, 'Créer les images manquantes'));
   function open() {
     const fld = (label, ctl, help) => h('div', { class: 'fld' }, h('label', {}, label, ctl), help ? h('div', { class: 'help' }, help) : null);
     const section = h('select', {}, SECTIONS.map(([v, l]) => h('option', { value: v }, l)));
@@ -1702,6 +1744,9 @@ function videoBulkBox(key) {
           const url = await upload('media', f, p => { status.textContent = 'Vidéo ' + n + ' / ' + total + ' : envoi de « ' + f.name + ' » ' + Math.round(p * 100) + ' %'; });
           const row = { ...base, video_url: url, title: await autoVideoTitle(url, f) };
           if (duration) row.duration = duration;
+          status.textContent = 'Vidéo ' + n + ' / ' + total + ' : image de « ' + f.name + ' »…';
+          const thumb = await thumbFor(f).catch(() => null);
+          if (thumb) row.thumbnail_url = thumb;
           const { error } = await sb.from('sermons').insert(row);
           if (error) throw error; ok++;
         } catch (e) { fails.push(f.name + ' : ' + (e && e.message ? e.message : friendly(e))); }

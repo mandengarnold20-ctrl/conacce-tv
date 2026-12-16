@@ -269,13 +269,13 @@ class VideoCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const ChannelDot(),
-          const SizedBox(width: 10),
+          // Logo CONACCE seulement sur les vidéos de la Conacce (pas sur celles du Général).
+          if (s.section != 'cultes') ...[const ChannelDot(), const SizedBox(width: 10)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.3)),
               const SizedBox(height: 3),
-              Text(meta.isEmpty ? 'Conacce Afrique' : meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+              Text(meta.isEmpty ? (s.section == 'cultes' ? 'Cultes et enseignements' : 'Conacce Afrique') : meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
             ]),
           ),
         ]),
@@ -559,11 +559,10 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
                         style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                     const SizedBox(height: 14),
                     Row(children: [
-                      const ChannelDot(size: 40),
-                      const SizedBox(width: 10),
+                      if (s.section != 'cultes') ...[const ChannelDot(size: 40), const SizedBox(width: 10)],
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('Conacce Afrique', style: AppTheme.title(size: 14)),
+                          Text(s.section == 'cultes' ? (s.speaker ?? 'Cultes et enseignements') : 'CONACCE', style: AppTheme.title(size: 14)),
                           Text(s.speaker ?? Sermon.sectionTitle(s.section), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                         ]),
                       ),
