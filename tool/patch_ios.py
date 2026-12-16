@@ -68,9 +68,13 @@ if src.exists() and icons.exists():
         if not m:
             continue
         size = m.group(1)
-        shutil.copyfile(src, png)
-        subprocess.run(["sips", "-s", "format", "png", "-z", size, size, str(png)], check=True, capture_output=True)
-    print("Icône Conacce installée.")
+        # Apple refuse une icône avec transparence (canal alpha) : passage par le JPEG, qui n'en a pas.
+        tmp = png.with_suffix(".tmp.jpg")
+        subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "100", "-z", size, size, str(src), "--out", str(tmp)], check=True, capture_output=True)
+        subprocess.run(["sips", "-s", "format", "png", str(tmp), "--out", str(png)], check=True, capture_output=True)
+        tmp.unlink()
+    alpha = subprocess.run(["sips", "-g", "hasAlpha", str(next(icons.glob("*.png")))], capture_output=True, text=True).stdout
+    print("Icône Conacce installée (sans transparence) :", alpha.strip().splitlines()[-1])
 
 # ─── Écran de lancement : fond bleu nuit (comme l'appli) au lieu du blanc ───
 launch = runner / "Base.lproj" / "LaunchScreen.storyboard"
@@ -85,7 +89,8 @@ if launch.exists():
     print("Écran de lancement bleu nuit.")
 
 # ─── Manifeste de confidentialité ───
-# Données déclarées : commentaires et messages (contenu écrit par l'utilisateur, nom, e-mail/téléphone facultatifs),
+# Données déclarées : commentaires et messages (contenu écrit par l'utilisateur, prénom et téléphone facultatifs,
+# pays déduit de la connexion et modifiable),
 # identifiant aléatoire pour les statistiques (non lié à l'identité) ; aucun pistage, aucune publicité.
 def collected(kind, purposes, linked=False):
     return {
@@ -102,7 +107,7 @@ privacy = {
     "NSPrivacyTrackingDomains": [],
     "NSPrivacyCollectedDataTypes": [
         collected("NSPrivacyCollectedDataTypeName", [APP], linked=True),
-        collected("NSPrivacyCollectedDataTypeEmailAddress", [APP], linked=True),
+        collected("NSPrivacyCollectedDataTypeCoarseLocation", [APP], linked=True),
         collected("NSPrivacyCollectedDataTypePhoneNumber", [APP], linked=True),
         collected("NSPrivacyCollectedDataTypeOtherUserContent", [APP], linked=True),
         collected("NSPrivacyCollectedDataTypeDeviceID", [APP, ANALYTICS]),
