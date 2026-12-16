@@ -1,7 +1,7 @@
-# Publie automatiquement la version web de Conacce TV (iPhone, ordinateur…)
+# Publie automatiquement la version web de Conacce Afrique (iPhone, ordinateur…)
 # sur https://mandengarnold20-ctrl.github.io/conacce-tv/ à chaque modification,
 # et prépare une copie (branche cf-pages) pour Cloudflare : tv.conaccechaplainsafrique.com
-name: Site web Conacce TV
+name: Site web Conacce Afrique
 
 on:
   push:
@@ -45,7 +45,7 @@ jobs:
           sed -i 's#<base href="/conacce-tv/">#<base href="/">#' cf/index.html cf/404.html cf/admin/index.html 2>/dev/null || true
           cd cf
           git init -q -b cf-pages
-          git config user.name "Conacce TV"
+          git config user.name "Conacce Afrique"
           git config user.email "actions@github.com"
           git add -A
           git commit -qm "Site web ${GITHUB_SHA}"

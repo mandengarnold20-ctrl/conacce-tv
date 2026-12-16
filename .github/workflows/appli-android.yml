@@ -2,7 +2,7 @@
 #  • un fichier .apk d'essai à installer directement sur un téléphone ou un téléviseur ;
 #  • un fichier .aab, le format demandé par Google Play.
 # Lien direct de l'APK d'essai (à ouvrir sur le téléphone) :
-# https://github.com/mandengarnold20-ctrl/conacce-tv/releases/download/essai-android/conacce-tv-essai.apk
+# https://github.com/mandengarnold20-ctrl/conacce-tv/releases/download/essai-android/conacce-afrique-essai.apk
 #
 # Signature Play Store : ajouter dans GitHub › Settings › Secrets and variables › Actions
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
@@ -10,7 +10,7 @@
 #   PLAY_SERVICE_ACCOUNT_JSON
 # Sans ces secrets, tout fonctionne quand même : les fichiers sont signés avec une clé d'essai.
 # Cette fabrication est indépendante du site web : si elle échoue, le site continue d'être publié.
-name: Appli Android Conacce TV
+name: Appli Android Conacce Afrique
 
 on:
   push:
@@ -83,14 +83,14 @@ jobs:
         run: flutter build appbundle --release --build-number=$BUILD_NUMBER
       - name: Renommer
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk conacce-tv-essai.apk
+          cp build/app/outputs/flutter-apk/app-release.apk conacce-afrique-essai.apk
           cp build/app/outputs/bundle/release/app-release.aab conacce-afrique-play.aab
 
       - uses: actions/upload-artifact@v5
         with:
           name: conacce-afrique-android
           path: |
-            conacce-tv-essai.apk
+            conacce-afrique-essai.apk
             conacce-afrique-play.aab
           retention-days: 30
       - name: Lien fixe de téléchargement (toujours la dernière version d'essai)
@@ -98,7 +98,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete essai-android --yes --cleanup-tag || true
-          gh release create essai-android conacce-tv-essai.apk --prerelease --title "Conacce TV — version d'essai Android" --notes "Dernière version d'essai de l'appli Android. Ouvrir ce lien sur le téléphone : https://github.com/mandengarnold20-ctrl/conacce-tv/releases/download/essai-android/conacce-tv-essai.apk"
+          gh release create essai-android conacce-afrique-essai.apk --prerelease --title "Conacce Afrique — version d'essai Android" --notes "Dernière version d'essai de l'appli Android. Ouvrir ce lien sur le téléphone : https://github.com/mandengarnold20-ctrl/conacce-tv/releases/download/essai-android/conacce-afrique-essai.apk"
 
 
       - name: Contrôle des règles Google Play
@@ -111,24 +111,24 @@ jobs:
             echo "| Règle | Résultat |"
             echo "|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
-          TARGET=$("$BT/aapt2" dump badging conacce-tv-essai.apk | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p")
-          VCODE=$("$BT/aapt2" dump badging conacce-tv-essai.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          TARGET=$("$BT/aapt2" dump badging conacce-afrique-essai.apk | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p")
+          VCODE=$("$BT/aapt2" dump badging conacce-afrique-essai.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
           if [ "${TARGET:-0}" -ge 36 ]; then echo "| Cible Android 16 (API 36) | ✅ API $TARGET |" >> "$GITHUB_STEP_SUMMARY"; else echo "| Cible Android 16 (API 36) | ❌ API $TARGET |" >> "$GITHUB_STEP_SUMMARY"; OK=0; fi
           echo "| Numéro de version | $VCODE |" >> "$GITHUB_STEP_SUMMARY"
           # Pages mémoire de 16 Ko (obligatoire pour les nouvelles applis).
-          if "$BT/zipalign" -c -P 16 -v 4 conacce-tv-essai.apk > zipalign.txt 2>&1; then
+          if "$BT/zipalign" -c -P 16 -v 4 conacce-afrique-essai.apk > zipalign.txt 2>&1; then
             echo "| Compatible pages de 16 Ko (fichier) | ✅ |" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "| Compatible pages de 16 Ko (fichier) | ❌ voir le journal |" >> "$GITHUB_STEP_SUMMARY"; OK=0; tail -20 zipalign.txt
           fi
-          rm -rf so && mkdir so && unzip -q -o conacce-tv-essai.apk 'lib/arm64-v8a/*' -d so || true
+          rm -rf so && mkdir so && unzip -q -o conacce-afrique-essai.apk 'lib/arm64-v8a/*' -d so || true
           BAD=""
           for f in so/lib/arm64-v8a/*.so; do
             [ -f "$f" ] || continue
             if readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | grep -qvE '^0x(4000|8000|10000)$'; then BAD="$BAD $(basename "$f")"; fi
           done
           if [ -z "$BAD" ]; then echo "| Compatible pages de 16 Ko (bibliothèques) | ✅ |" >> "$GITHUB_STEP_SUMMARY"; else echo "| Compatible pages de 16 Ko (bibliothèques) | ❌$BAD |" >> "$GITHUB_STEP_SUMMARY"; OK=0; fi
-          PERMS=$("$BT/aapt2" dump permissions conacce-tv-essai.apk | sed -n "s/.*name='\([^']*\)'.*/\1/p" | sed 's/android.permission.//' | tr '\n' ' ')
+          PERMS=$("$BT/aapt2" dump permissions conacce-afrique-essai.apk | sed -n "s/.*name='\([^']*\)'.*/\1/p" | sed 's/android.permission.//' | tr '\n' ' ')
           echo "| Autorisations demandées | $PERMS |" >> "$GITHUB_STEP_SUMMARY"
           if [ "$HAS_KEY" = "true" ]; then echo "| Signature | ✅ clé Play Store |" >> "$GITHUB_STEP_SUMMARY"; else echo "| Signature | ⚠️ clé d'essai (ajouter la clé Play Store avant l'envoi) |" >> "$GITHUB_STEP_SUMMARY"; fi
           [ "$OK" = 1 ] || { echo "Une règle Google Play n'est pas respectée (voir le résumé)."; exit 1; }

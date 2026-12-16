@@ -377,7 +377,7 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
     final url = local?.path ?? s.audioUrl ?? (s.hasVideo && !s.isEmbed ? s.videoUrl : null);
     if (url == null) return;
     Analytics.sermonPlay(s.id);
-    await ref.read(audioPlayerServiceProvider).play(id: s.id, url: url, isFile: local != null, title: s.title, artist: s.speaker ?? 'Conacce TV', artworkUrl: s.coverUrl);
+    await ref.read(audioPlayerServiceProvider).play(id: s.id, url: url, isFile: local != null, title: s.title, artist: s.speaker ?? 'Conacce Afrique', artworkUrl: s.coverUrl);
   }
 
   Future<void> _download({required bool video}) async {

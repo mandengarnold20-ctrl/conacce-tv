@@ -1,4 +1,4 @@
-"""Ajoute les réglages Android de Conacce TV après `flutter create`.
+"""Ajoute les réglages Android de Conacce Afrique après `flutter create`.
 
 - Nom affiché : « Conacce Afrique »
 - Permissions : internet, audio en arrière-plan, notifications
@@ -87,7 +87,7 @@ for needle in ("AudioServiceActivity", "MediaButtonReceiver", "android.permissio
         raise SystemExit(f"Échec : « {needle} » n'a pas pu être ajouté au manifest.")
 
 manifest.write_text(xml, encoding="utf-8")
-print("Manifest Android configuré pour Conacce TV.")
+print("Manifest Android configuré pour Conacce Afrique.")
 
 # La vérification « lint » de la version finale plante sur certains plugins
 # (bug connu de l'outil, sans rapport avec le code) : on la désactive.
@@ -106,7 +106,7 @@ for name in ("android/build.gradle.kts", "android/build.gradle"):
         print(f"Vérification lint désactivée dans {name}.")
         break
 
-# Icône Conacce TV (remplace l'icône Flutter par défaut)
+# Icône Conacce Afrique (remplace l'icône Flutter par défaut)
 import shutil
 src = Path("assets/icon/icon-1024.png")
 if src.exists():
@@ -117,7 +117,7 @@ if src.exists():
         if target.parent.exists():
             pre = Path(f"assets/icon/android-{d}.png")
             shutil.copyfile(pre if pre.exists() else src, target)
-    print("Icône Conacce TV installée.")
+    print("Icône Conacce Afrique installée.")
 
 # ─── Version ciblée et signature pour Google Play ───
 SIGNING_KTS = """

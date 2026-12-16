@@ -1,10 +1,10 @@
-# Fabrication automatique de l'appli Conacce TV sur Codemagic.
-# Dans Codemagic : choisir ce dépôt, puis « Start new build » › « Conacce TV — Android ».
+# Fabrication automatique de l'appli Conacce Afrique sur Codemagic.
+# Dans Codemagic : choisir ce dépôt, puis « Start new build » › « Conacce Afrique — Android ».
 # À la fin, le fichier app-release.apk est téléchargeable et s'installe sur un téléphone Android.
 
 workflows:
   android:
-    name: Conacce TV — Android
+    name: Conacce Afrique — Android
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:

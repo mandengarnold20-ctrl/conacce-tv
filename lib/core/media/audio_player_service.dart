@@ -32,7 +32,7 @@ class AudioPlayerService {
     required String id,
     required String url,
     required String title,
-    String artist = 'Conacce TV',
+    String artist = 'Conacce Afrique',
     String? artworkUrl,
     bool isLive = false,
     bool isFile = false, // fichier téléchargé (hors connexion)

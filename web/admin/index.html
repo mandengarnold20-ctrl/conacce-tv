@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#080F43">
-<title>Conacce TV — Administration</title>
+<title>Conacce Afrique — Administration</title>
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2513,7 +2513,7 @@ function studioFrame(active) {
   const nav = (k, ic, l) => h('button', { class: 'st-nav' + (active === k ? ' on' : ''), onclick: () => show(k) }, icon(ic), l);
   const root = h('div', { class: 'st' },
     h('header', { class: 'st-top' },
-      h('div', { class: 'st-brand' }, h('span', { class: 'logo-shine' }, h('img', { src: '../assets/assets/images/logo.png', alt: 'Conacce TV' })), h('small', {}, 'RÉGIE')),
+      h('div', { class: 'st-brand' }, h('span', { class: 'logo-shine' }, h('img', { src: '../assets/assets/images/logo.png', alt: 'Conacce Afrique' })), h('small', {}, 'RÉGIE')),
       pill, clock, h('span', { class: 'grow' }), saved, bell,
       h('div', { class: 'st-me' }, h('span', { class: 'sun' }, initial(myName)), h('span', {}, h('b', {}, myName), h('small', {}, ROLE_LABEL[ROLE] || ''))),
       h('button', { class: 'st-out', 'aria-label': 'Se déconnecter', title: 'Se déconnecter', onclick: async () => { if (window.__leave) { try { window.__leave(); } catch (e) {} window.__leave = null; } await sb.auth.signOut(); me = null; ROLE = null; location.hash = ''; boot(); } }, icon('out', 18))),
@@ -5146,7 +5146,7 @@ function oldShell(user) {
   }
   root.append(h('div', { class: 'app' },
     h('nav', { class: 'side' },
-      h('div', { class: 'brand' }, h('img', { src: '../assets/assets/images/logo.png', alt: 'Conacce TV' }), h('div', {}, 'ADMINISTRATION')),
+      h('div', { class: 'brand' }, h('img', { src: '../assets/assets/images/logo.png', alt: 'Conacce Afrique' }), h('div', {}, 'ADMINISTRATION')),
       NAV.flatMap(([k, g, l]) => [g ? h('div', { class: 'group' }, g) : null, h('button', { class: 'nav', 'data-k': k, onclick: () => show(k) }, l)]),
       h('div', { class: 'spacer' }),
       h('div', { class: 'who' }, userLabel(user.email)),
@@ -5223,14 +5223,14 @@ function loginScreen(msg) {
   } }, user, pass, pass2, btn);
   draw();
   root.append(h('div', { class: 'center' }, h('div', { class: 'login' },
-    h('img', { class: 'logo', src: '../assets/assets/images/logo.png', alt: 'Conacce TV' }),
+    h('img', { class: 'logo', src: '../assets/assets/images/logo.png', alt: 'Conacce Afrique' }),
     h('h1', { style: 'text-align:center;margin-bottom:6px' }, 'Administration'), tabs, info, form)));
 }
 
 function deniedScreen(user) {
   const root = $('#root'); root.textContent = '';
   root.append(h('div', { class: 'center' }, h('div', { class: 'login' },
-    h('img', { class: 'logo', src: '../assets/assets/images/logo.png', alt: 'Conacce TV' }),
+    h('img', { class: 'logo', src: '../assets/assets/images/logo.png', alt: 'Conacce Afrique' }),
     h('h1', { style: 'text-align:center' }, 'Accès réservé'),
     h('p', {}, 'Vous êtes connecté avec ', h('b', {}, userLabel(user.email)), ', mais ce compte n’a pas encore accès à la régie.'),
     h('p', {}, 'Donnez votre nom d’utilisateur à l’administrateur : il vous donnera l’accès dans « Équipe et sauvegarde ». Rechargez ensuite cette page.'),
