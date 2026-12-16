@@ -86,10 +86,10 @@ class _SermonsScreenState extends ConsumerState<SermonsScreen> {
             selected: selected,
             onSelected: (_) => onTap(),
             showCheckmark: false,
-            labelStyle: TextStyle(color: selected ? AppColors.navy : Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
-            selectedColor: AppColors.sunYellow,
-            backgroundColor: const Color(0x660B1463),
-            side: BorderSide(color: selected ? Colors.transparent : const Color(0x33FFFFFF)),
+            labelStyle: TextStyle(color: selected ? AppColors.navyDeep : Colors.white, fontWeight: FontWeight.w600, fontSize: 12.5),
+            selectedColor: Colors.white,
+            backgroundColor: const Color(0x1AFFFFFF),
+            side: BorderSide.none,
             shape: const StadiumBorder(),
           ),
         );
@@ -223,11 +223,101 @@ class _SermonList extends StatelessWidget {
   final List<Sermon> items;
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 110),
-        itemCount: items.length,
-        itemBuilder: (context, i) => SermonTile(sermon: items[i]),
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        // Grandes cartes comme sur une appli vidéo : une par ligne sur téléphone, 2 ou 3 sur grand écran.
+        final cols = c.maxWidth >= 860 ? 3 : c.maxWidth >= 560 ? 2 : 1;
+        const gap = 14.0;
+        final cw = (c.maxWidth - 32 - gap * (cols - 1)) / cols;
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, crossAxisSpacing: gap, mainAxisSpacing: 20, mainAxisExtent: cw * 9 / 16 + 80),
+          itemCount: items.length,
+          itemBuilder: (context, i) => VideoCard(sermon: items[i]),
+        );
+      });
+}
+
+/// Grande carte vidéo : image 16:9 aux coins arrondis, puis le rond de la chaîne, le titre et les infos.
+class VideoCard extends StatelessWidget {
+  const VideoCard({super.key, required this.sermon});
+
+  final Sermon sermon;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = sermon;
+    final meta = [_sermonMeta(s), if (s.viewCount > 0) 'undefined vues'].where((e) => e.isNotEmpty).join(' · ');
+    return InkWell(
+      onTap: () => openSermon(context, s),
+      borderRadius: BorderRadius.circular(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Stack(fit: StackFit.expand, children: [
+            NetCover(url: s.coverUrl, radius: 16),
+            if (s.durationLabel != null)
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: const Color(0xCC000000), borderRadius: BorderRadius.circular(5)),
+                  child: Text(s.durationLabel!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                ),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const ChannelDot(),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, height: 1.3)),
+              const SizedBox(height: 3),
+              Text(meta.isEmpty ? 'Conacce Afrique' : meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+            ]),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Le petit rond de la chaîne (logo Conacce), à côté des titres de vidéos.
+class ChannelDot extends StatelessWidget {
+  const ChannelDot({super.key, this.size = 34});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * .1),
+        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+        child: ClipOval(child: Image.asset('assets/images/conacce_chaplains.png', fit: BoxFit.contain)),
       );
+}
+
+/// « À voir aussi » sous la vidéo : d'autres vidéos de la même page.
+class _Suggestions extends ConsumerWidget {
+  const _Suggestions({required this.current});
+
+  final Sermon current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final all = ref.watch(sermonsProvider((current.section, null))).valueOrNull ?? const <Sermon>[];
+    final items = all.where((v) => v.id != current.id).take(6).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 26),
+      Text('À voir aussi', style: AppTheme.title(size: 16, weight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      for (final v in items) SermonTile(sermon: v),
+    ]);
+  }
 }
 
 /// Ligne de culte : vignette + titre + orateur / date.
@@ -423,19 +513,31 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
             ]),
           );
 
-    Widget pill(IconData icon, String label, VoidCallback? onTap) => OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0x40FFFFFF)), shape: const StadiumBorder(), minimumSize: const Size(0, 44)),
-          onPressed: onTap,
-          icon: Icon(icon, size: 18),
-          label: Text(label),
+    // Boutons d'action en carrés arrondis (icône au-dessus, mot dessous).
+    Widget pill(IconData icon, String label, VoidCallback? onTap) => Material(
+          color: const Color(0x14FFFFFF),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: SizedBox(
+              width: 92,
+              height: 68,
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 23, color: Colors.white),
+                const SizedBox(height: 6),
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AppColors.mist)),
+              ]),
+            ),
+          ),
         );
 
     Widget downloadPill(bool video) {
       final done = downloads.find(s.id, video: video) != null;
       final progress = downloads.progress['${s.id}_${video ? 'v' : 'a'}'];
-      if (done) return pill(Icons.download_done_rounded, 'Disponible hors connexion', null);
-      if (progress != null) return pill(Icons.downloading_rounded, 'Téléchargement… ${(progress * 100).round()} %', null);
-      return pill(Icons.download_rounded, video ? 'Télécharger la vidéo' : 'Télécharger l’audio', () => _download(video: video));
+      if (done) return pill(Icons.download_done_rounded, 'Téléchargé', null);
+      if (progress != null) return pill(Icons.downloading_rounded, '${(progress * 100).round()} %', null);
+      return pill(Icons.download_rounded, video ? 'Télécharger' : 'Audio hors ligne', () => _download(video: video));
     }
 
     return Scaffold(
@@ -454,11 +556,22 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
                     Text(s.title, style: AppTheme.title(size: 18, weight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     Text([_sermonMeta(s), if (s.viewCount > 0) '${s.viewCount} vues'].where((e) => e.isNotEmpty).join(' · '),
-                        style: const TextStyle(color: AppColors.mist, fontSize: 13)),
+                        style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                     const SizedBox(height: 14),
+                    Row(children: [
+                      const ChannelDot(size: 40),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Conacce Afrique', style: AppTheme.title(size: 14)),
+                          Text(s.speaker ?? Sermon.sectionTitle(s.section), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                        ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
                     Wrap(spacing: 10, runSpacing: 10, children: [
                       if (s.hasVideo && s.hasAudio)
-                        pill(_audioOnly ? Icons.videocam_rounded : Icons.headphones_rounded, _audioOnly ? 'Voir la vidéo' : 'Écouter en audio seul', () {
+                        pill(_audioOnly ? Icons.videocam_rounded : Icons.headphones_rounded, _audioOnly ? 'Vidéo' : 'Audio seul', () {
                           setState(() => _audioOnly = !_audioOnly);
                           if (_audioOnly) {
                             _playAudio();
@@ -474,6 +587,7 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
                       const SizedBox(height: 18),
                       Text(s.description!, style: const TextStyle(color: AppColors.mist, height: 1.6)),
                     ],
+                    _Suggestions(current: s),
                     const SizedBox(height: 28),
                     VideoComments(sermonId: s.id),
                   ]),

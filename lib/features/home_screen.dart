@@ -127,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
           if (une.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SectionTitle(p.titleOr('À la une'), onSeeAll: () => seeVideos(null)),
-            _VideoRow(items: une),
+            _Feed(items: une),
           ]);
         case 'forts':
           if (forts.isEmpty) return const SizedBox.shrink();
@@ -260,24 +260,31 @@ class HomeScreen extends ConsumerWidget {
             ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
             : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les bannières de l’accueil apparaîtront ici.'));
     final heroFirst = parts.isNotEmpty && parts.first.key == 'banner';
-    final header = _WhiteTop(
-      child: MaxWidth(
-        maxWidth: 1000,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            LogoShine(asset: 'assets/images/conacce_afrique.png', width: width < 380 ? 158 : 184),
-            const Spacer(),
-            const Padding(padding: EdgeInsets.only(top: 6), child: _Clock(dark: true)),
-            IconButton(
-              tooltip: 'Contact et messagerie',
-              onPressed: () => _go(ref, AppTab.contact),
-              icon: const Icon(Icons.mail_rounded, color: AppColors.navy),
-            ),
-          ]),
-        ),
-      ),
-    );
+    final onAirNow = ref.watch(liveStreamProvider).valueOrNull?.canPlay ?? false;
+    // En-tête sombre (comme une appli vidéo) : logo, recherche, messagerie ;
+    // puis les « chaînes » de la Conacce en ronds, et les filtres en pastilles.
+    final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _TopBar(onSearch: () => seeVideos(null), onMail: () => _go(ref, AppTab.contact)),
+      _Stories(items: [
+        _Story('Le Général', image: settings.bio.portrait, icon: Icons.military_tech_rounded, onTap: () => _go(ref, AppTab.general)),
+        _Story('Conacce TV', icon: Icons.live_tv_rounded, live: onAirNow, onTap: () => _go(ref, AppTab.tv)),
+        _Story('Radio', icon: Icons.radio_rounded, onTap: () => _go(ref, AppTab.radio)),
+        _Story('CCC', slug: 'ccc', icon: Icons.groups_rounded, onTap: () => _go(ref, AppTab.ccc)),
+        _Story('CIU', slug: 'ciu', icon: Icons.school_rounded, onTap: () => _go(ref, AppTab.ciu)),
+        _Story('Kanodi', slug: 'kanodi', icon: Icons.volunteer_activism_rounded, onTap: () => openSection(context, 'Kanodi', const OrgScreen.kanodi())),
+        _Story('CCA', asset: 'assets/images/conacce_chaplains.png', icon: Icons.public_rounded, onTap: () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca())),
+        _Story('Œuvres d’Or', icon: Icons.menu_book_rounded, onTap: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
+        _Story('Musique', icon: Icons.music_note_rounded, onTap: () => openSection(context, 'Musique', const WorshipScreen())),
+      ]),
+      _Chips(items: [
+        ('Tout', true, () {}),
+        for (final c in SermonCategory.shown) (c.label, false, () => seeVideos(c)),
+        ('Musique', false, () => openSection(context, 'Musique', const WorshipScreen())),
+        ('Audio', false, () => openSection(context, 'Audio', const WorshipScreen.audio())),
+        ('Agenda', false, () => openSection(context, 'Agenda et annonces', const EventsScreen())),
+      ]),
+      const SizedBox(height: 6),
+    ]);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -314,6 +321,184 @@ class HomeScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Barre du haut de l'accueil, sur le fond sombre : logo à gauche, recherche et messagerie à droite.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.onSearch, required this.onMail});
+
+  final VoidCallback onSearch;
+  final VoidCallback onMail;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, top + 10, 6, 2),
+        child: Row(children: [
+          const AfriqueLogo(width: 148),
+          const Spacer(),
+          IconButton(tooltip: 'Rechercher une vidéo', onPressed: onSearch, icon: const Icon(Icons.search_rounded, color: Colors.white, size: 26)),
+          IconButton(tooltip: 'Contact et messagerie', onPressed: onMail, icon: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 25)),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Story {
+  const _Story(this.label, {required this.onTap, required this.icon, this.image, this.asset, this.slug, this.live = false});
+
+  final String label;
+  final VoidCallback onTap;
+  final IconData icon;
+  final String? image;
+  final String? asset;
+  final String? slug;
+  final bool live;
+}
+
+/// Les « chaînes » de la Conacce, en ronds qui défilent (comme les abonnements d'une appli vidéo).
+class _Stories extends ConsumerWidget {
+  const _Stories({required this.items});
+
+  final List<_Story> items;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SizedBox(
+      height: 108,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, i) {
+          final s = items[i];
+          final logo = s.slug == null ? null : ref.watch(orgPageProvider(s.slug!)).valueOrNull?.logoUrl;
+          Widget white(Widget child) => ClipOval(child: Container(color: Colors.white, padding: const EdgeInsets.all(7), child: child));
+          final Widget inner = s.image != null && s.image!.isNotEmpty
+              ? ClipOval(child: BioImage(s.image!))
+              : logo != null
+                  ? white(Image.network(logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(s.icon, color: AppColors.navy)))
+                  : s.asset != null
+                      ? white(Image.asset(s.asset!, fit: BoxFit.contain))
+                      : Container(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B2A8C), Color(0xFF0A1150)]),
+                          ),
+                          child: Icon(s.icon, color: Colors.white, size: 27),
+                        );
+          return Semantics(
+            button: true,
+            label: s.label,
+            child: GestureDetector(
+              onTap: s.onTap,
+              child: SizedBox(
+                width: 70,
+                child: Column(children: [
+                  Stack(clipBehavior: Clip.none, children: [
+                    Container(
+                      width: 66,
+                      height: 66,
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: s.live
+                            ? const LinearGradient(colors: [AppColors.live, Color(0xFFFF7A45)])
+                            : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x80FFFFFF), Color(0x1FFFFFFF)]),
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF050A2C)),
+                        child: SizedBox.expand(child: inner),
+                      ),
+                    ),
+                    if (s.live)
+                      Positioned(
+                        bottom: -5,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(color: AppColors.live, borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFF050A2C), width: 1.5)),
+                            child: const Text('DIRECT', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: .4)),
+                          ),
+                        ),
+                      ),
+                  ]),
+                  const SizedBox(height: 8),
+                  Text(s.label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: AppColors.mist)),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Filtres en pastilles : « Tout » en blanc, les autres discrets.
+class _Chips extends StatelessWidget {
+  const _Chips({required this.items});
+
+  final List<(String, bool, VoidCallback)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final (label, on, tap) = items[i];
+          return Material(
+            color: on ? Colors.white : const Color(0x1AFFFFFF),
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Center(
+                  child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? AppColors.navyDeep : Colors.white)),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// « À la une » en grandes cartes, l'une sous l'autre sur téléphone (2 ou 3 de front sur grand écran).
+class _Feed extends StatelessWidget {
+  const _Feed({required this.items});
+
+  final List<Sermon> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: LayoutBuilder(builder: (context, c) {
+        final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 560 ? 2 : 1;
+        const gap = 14.0;
+        final cw = (c.maxWidth - gap * (cols - 1)) / cols;
+        final list = items.take(cols == 1 ? 4 : 6).toList();
+        return Wrap(spacing: gap, runSpacing: 20, children: [for (final v in list) SizedBox(width: cw, child: VideoCard(sermon: v))]);
+      }),
     );
   }
 }
@@ -427,7 +612,7 @@ class _VideoRowState extends State<_VideoRow> {
     return Listener(
       onPointerDown: (_) => _hold(),
       child: SizedBox(
-        height: w * 9 / 16 + 58,
+        height: w * 9 / 16 + 74,
         child: ListView.separated(
           controller: _ctrl,
           scrollDirection: Axis.horizontal,
@@ -455,8 +640,8 @@ class _VideoRowState extends State<_VideoRow> {
                     ]),
                   ),
                   const SizedBox(height: 8),
-                  Text(v.title.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size: 14, weight: FontWeight.w800)),
-                  if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.mist, fontSize: 12)),
+                  Text(v.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.3)),
+                  if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 ]),
               ),
             );

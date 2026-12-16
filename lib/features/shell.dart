@@ -344,9 +344,9 @@ class _FloatingNavBar extends StatelessWidget {
                     height: 62,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: AppColors.sunGradient,
+                      color: Colors.white,
                       border: Border.all(color: const Color(0xFF060B30), width: 4),
-                      boxShadow: [BoxShadow(color: onTv ? const Color(0x99FC6306) : const Color(0x4DFC6306), blurRadius: onTv ? 24 : 14, offset: const Offset(0, 4))],
+                      boxShadow: [BoxShadow(color: onTv ? const Color(0x80FFFFFF) : const Color(0x26FFFFFF), blurRadius: onTv ? 24 : 14, offset: const Offset(0, 4))],
                     ),
                     child: Stack(alignment: Alignment.center, children: [
                       const Icon(Icons.live_tv_rounded, color: AppColors.navy, size: 28),
