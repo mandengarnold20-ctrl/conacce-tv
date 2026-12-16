@@ -302,6 +302,17 @@ Future<void> sendWallComment({required String name, required String body, requir
   });
 }
 
+/// Pays de la connexion en cours (donné par la base), pour pré-remplir le choix du pays. Gardé en mémoire.
+Future<String?>? _detectedCountry;
+Future<String?> detectCountry() => _detectedCountry ??= () async {
+      try {
+        final c = (await _db.rpc('request_country'))?.toString().toUpperCase();
+        return (c != null && RegExp(r'^[A-Z]{2}$').hasMatch(c)) ? c : null;
+      } catch (_) {
+        return null;
+      }
+    }();
+
 /// Commentaires d'une vidéo, mis à jour en direct.
 final videoCommentsProvider = StreamProvider.autoDispose.family<List<WallComment>, String>((ref, sermonId) {
   return _db

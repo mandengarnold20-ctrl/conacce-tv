@@ -228,6 +228,7 @@ class LiveComposer extends StatefulWidget {
 class _ComposerState extends State<LiveComposer> {
   final _name = TextEditingController();
   final _body = TextEditingController();
+  String? _country;
   bool _sending = false;
 
   @override
@@ -237,6 +238,12 @@ class _ComposerState extends State<LiveComposer> {
       if (!mounted) return;
       final saved = p.getString('comment_name');
       if (saved != null) _name.text = saved;
+      final chosen = p.getString('comment_country');
+      if (chosen != null) setState(() => _country = chosen);
+    });
+    // Pays proposé d'après la connexion ; la personne peut le changer à la main.
+    detectCountry().then((c) {
+      if (mounted && _country == null && c != null) setState(() => _country = c);
     });
   }
 
@@ -248,7 +255,7 @@ class _ComposerState extends State<LiveComposer> {
   }
 
   Future<void> _send() async {
-    // Prénom facultatif ; le pays est ajouté automatiquement d'après la connexion (rien à choisir).
+    // Prénom facultatif ; pays proposé automatiquement (modifiable), sinon ajouté par la base.
     final typed = _name.text.trim();
     final name = typed.isEmpty ? 'Anonyme' : typed;
     final body = _body.text.trim();
@@ -258,7 +265,7 @@ class _ComposerState extends State<LiveComposer> {
     if (!await ensureCommentRules(context) || !mounted) return;
     setState(() => _sending = true);
     try {
-      await sendWallComment(name: name, body: body, sermonId: widget.sermonId, visitorId: await Analytics.visitorId());
+      await sendWallComment(name: name, body: body, sermonId: widget.sermonId, countryCode: _country, visitorId: await Analytics.visitorId());
       final p = await SharedPreferences.getInstance();
       if (typed.isNotEmpty) p.setString('comment_name', typed);
       _body.clear();
@@ -294,13 +301,39 @@ class _ComposerState extends State<LiveComposer> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextField(
-        controller: _name,
-        maxLength: 40,
-        textCapitalization: TextCapitalization.words,
-        style: const TextStyle(fontSize: 14),
-        decoration: _deco('Votre prénom (facultatif)').copyWith(counterText: ''),
-      ),
+      Row(children: [
+        Expanded(
+          child: TextField(
+            controller: _name,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            style: const TextStyle(fontSize: 14),
+            decoration: _deco('Votre prénom (facultatif)').copyWith(counterText: ''),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          onTap: () async {
+            final code = await pickCountry(context);
+            if (code == null) return;
+            setState(() => _country = code);
+            (await SharedPreferences.getInstance()).setString('comment_country', code);
+          },
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: const Color(0x330B1463), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x22FFFFFF))),
+            alignment: Alignment.center,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(
+                _country == null ? 'Votre pays' : '${countryFlag(_country)}  ${countryName(_country) ?? _country}',
+                style: TextStyle(color: _country == null ? AppColors.muted : Colors.white, fontSize: 13),
+              ),
+              const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.muted),
+            ]),
+          ),
+        ),
+      ]),
       const SizedBox(height: 8),
       Row(children: [
         Expanded(

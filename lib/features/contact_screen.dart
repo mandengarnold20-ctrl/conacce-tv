@@ -84,7 +84,7 @@ class ContactScreen extends ConsumerWidget {
                 const SizedBox(height: 28),
                 Text('Messagerie', style: AppTheme.title(size: 18, weight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('Prière, témoignage, question… Votre pays est ajouté automatiquement à votre message.',
+                const Text('Prière, témoignage, question… Votre pays est indiqué automatiquement (vous pouvez le changer).',
                     style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.5)),
                 const SizedBox(height: 14),
                 _MessageForm(prayerIntro: settings.text('prayer_intro', 'Confiez-nous votre sujet de prière : l’équipe priera pour vous. Votre demande reste privée.')),
@@ -151,6 +151,7 @@ class _MessageFormState extends State<_MessageForm> {
   final _phone = TextEditingController();
   final _body = TextEditingController();
   String? _country;
+  bool _picked = false;
   bool _sending = false;
   bool _prayer = false;
 
@@ -160,6 +161,10 @@ class _MessageFormState extends State<_MessageForm> {
     // Pays proposé d'après la langue / région du téléphone (modifiable).
     final region = WidgetsBinding.instance.platformDispatcher.locale.countryCode?.toUpperCase();
     if (countryName(region) != null) _country = region;
+    // Puis le pays de la connexion (plus fiable), sauf si la personne a déjà choisi.
+    detectCountry().then((c) {
+      if (mounted && !_picked && c != null && countryName(c) != null) setState(() => _country = c);
+    });
   }
 
   @override
@@ -218,7 +223,7 @@ class _MessageFormState extends State<_MessageForm> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (_) => const _CountryPicker(),
     );
-    if (picked != null) setState(() => _country = picked);
+    if (picked != null) setState(() { _country = picked; _picked = true; });
   }
 
   @override
@@ -260,6 +265,20 @@ class _MessageFormState extends State<_MessageForm> {
         ),
       const SizedBox(height: 12),
       TextField(controller: _name, maxLength: 60, textCapitalization: TextCapitalization.words, decoration: _deco('Votre nom', icon: Icons.person_rounded).copyWith(counterText: '')),
+      const SizedBox(height: 10),
+      InkWell(
+        onTap: _pickCountry,
+        borderRadius: BorderRadius.circular(14),
+        child: InputDecorator(
+          decoration: _deco('Votre pays'),
+          child: Row(children: [
+            Text(countryFlag(_country), style: const TextStyle(fontSize: 22)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(countryName(_country) ?? 'Choisir un pays', style: TextStyle(color: _country == null ? AppColors.muted : Colors.white))),
+            const Icon(Icons.expand_more_rounded, color: AppColors.muted),
+          ]),
+        ),
+      ),
       const SizedBox(height: 10),
       TextField(controller: _phone, keyboardType: TextInputType.phone, maxLength: 30, decoration: _deco('Téléphone / WhatsApp (facultatif)', icon: Icons.phone_rounded).copyWith(counterText: '')),
       const SizedBox(height: 10),
