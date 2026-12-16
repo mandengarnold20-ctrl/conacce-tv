@@ -246,7 +246,7 @@ class VideoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = sermon;
-    final meta = [_sermonMeta(s), if (s.viewCount > 0) 'undefined vues'].where((e) => e.isNotEmpty).join(' · ');
+    final meta = [_sermonMeta(s), if (s.viewCount > 0) '${s.viewCount} vues'].where((e) => e.isNotEmpty).join(' · ');
     return InkWell(
       onTap: () => openSermon(context, s),
       borderRadius: BorderRadius.circular(16),
