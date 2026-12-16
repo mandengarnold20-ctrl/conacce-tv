@@ -334,7 +334,7 @@ class _FloatingNavBar extends StatelessWidget {
             child: Row(children: [
               item(Icons.home_outlined, Icons.home_rounded, 'Accueil', tab == AppTab.home, () => onSelect(AppTab.home)),
               item(Icons.smart_display_outlined, Icons.smart_display_rounded, 'Vidéos', tab == AppTab.videos, () => onSelect(AppTab.videos)),
-              item(Icons.live_tv_outlined, Icons.live_tv_rounded, 'TV en direct', tab == AppTab.tv, () => onSelect(AppTab.tv), dot: isLive),
+              item(Icons.live_tv_rounded, Icons.live_tv_rounded, 'TV en direct', tab == AppTab.tv, () => onSelect(AppTab.tv), dot: isLive),
               item(Icons.radio_outlined, Icons.radio_rounded, 'Radio', tab == AppTab.radio, () => onSelect(AppTab.radio)),
               item(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Plus', _more.contains(tab), () => _openMore(context)),
             ]),
