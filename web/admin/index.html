@@ -1601,6 +1601,15 @@ function videoBulkBox(key) {
     const chan = h('input', { type: 'url', placeholder: 'https://www.youtube.com/@NomDeLaChaine', style: 'flex:1;min-width:0' });
     const found = h('div', {});
     let picks = [];
+    // Vidéos YouTube déjà dans l'appli : identifiant YouTube → fiches existantes (pour les déplacer au lieu de les doubler).
+    let haveMap = null;
+    const loadHave = async () => {
+      const m = new Map();
+      const ex = await sb.from('sermons').select('id,video_url,section').not('video_url', 'is', null).limit(5000);
+      for (const r of ex.data || []) { const id = ytId(r.video_url); if (id) { if (!m.has(id)) m.set(id, []); m.get(id).push(r); } }
+      return m;
+    };
+    const secName = v => (SECTIONS.find(x => x[0] === v) || [v, v])[1];
     const seek = h('button', { class: 'btn', type: 'button' }, 'Chercher les vidéos');
     seek.addEventListener('click', async () => {
       const u = chan.value.trim();
@@ -1610,20 +1619,20 @@ function videoBulkBox(key) {
         const { data, error } = await sb.functions.invoke('youtube-list', { body: { url: u } });
         if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
         if (!data || data.error) throw new Error((data && data.error) || 'Aucune réponse.');
-        const have = new Set();
-        const ex = await sb.from('sermons').select('video_url').not('video_url', 'is', null).limit(5000);
-        for (const r of ex.data || []) { const id = ytId(r.video_url); if (id) have.add(id); }
+        haveMap = await loadHave();
         picks = data.items.map(v => ({ ...v, box: h('input', { type: 'checkbox' }) }));
         let fresh = 0;
         const rows = picks.map(v => {
-          const dup = have.has(v.id);
-          v.box.checked = !dup; v.box.disabled = dup; if (!dup) fresh++;
+          v.dup = haveMap.get(v.id) || null; const dup = !!v.dup;
+          v.box.checked = !dup; if (!dup) fresh++;
           return h('label', { style: 'display:flex;gap:10px;align-items:center;cursor:pointer;' + (dup ? 'opacity:.5' : '') }, v.box,
             h('img', { src: 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg', alt: '', loading: 'lazy', style: 'width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none' }),
-            h('span', { style: 'font-size:13px' }, (v.title || 'Sans titre') + (v.short ? ' · Short' : '') + (dup ? ' · déjà dans l’appli' : '')));
+            h('span', { style: 'font-size:13px' }, (v.title || 'Sans titre') + (v.short ? ' · Short' : '') + (dup ? ' · déjà dans l’appli (' + secName(v.dup[0].section) + ') : cochez-la pour la déplacer sur la page choisie' : '')));
         });
-        const all = h('button', { class: 'btn small', type: 'button', onclick: () => { const on = picks.some(v => !v.box.disabled && !v.box.checked); picks.forEach(v => { if (!v.box.disabled) v.box.checked = on; }); } }, 'Tout cocher / décocher');
-        found.append(h('div', { class: 'help', style: 'margin:8px 0' }, (data.title ? '« ' + data.title.trim() + ' » : ' : '') + data.items.length + ' vidéo(s) trouvée(s), dont ' + fresh + ' nouvelle(s), déjà cochée(s).'), all,
+        const all = h('button', { class: 'btn small', type: 'button', onclick: () => { const on = picks.some(v => !v.dup && !v.box.checked); picks.forEach(v => { if (!v.dup) v.box.checked = on; }); } }, 'Tout cocher / décocher');
+        const dups = picks.filter(v => v.dup).length;
+        const moveAll = dups ? h('button', { class: 'btn small', type: 'button', style: 'margin-left:8px', onclick: () => { const on = picks.some(v => v.dup && !v.box.checked); picks.forEach(v => { if (v.dup) v.box.checked = on; }); } }, 'Cocher / décocher les ' + dups + ' déjà dans l’appli (pour les déplacer)') : null;
+        found.append(h('div', { class: 'help', style: 'margin:8px 0' }, (data.title ? '« ' + data.title.trim() + ' » : ' : '') + data.items.length + ' vidéo(s) trouvée(s), dont ' + fresh + ' nouvelle(s), déjà cochée(s).' + (dups ? ' Erreur de page ? Choisissez la bonne page en haut, cochez aussi les ' + dups + ' déjà dans l’appli : elles y seront déplacées, sans doublon.' : '')), all, moveAll,
           h('div', { style: 'max-height:340px;overflow:auto;margin-top:8px;display:grid;gap:6px' }, rows));
       } catch (e) { found.append(h('div', { class: 'help', style: 'color:#ff9b9b;margin-top:8px' }, e.message || String(e))); picks = []; }
       seek.disabled = false; seek.textContent = 'Chercher les vidéos';
@@ -1640,7 +1649,7 @@ function videoBulkBox(key) {
         h('div', { class: 'body' },
           h('p', { class: 'intro' }, 'Aucun titre à taper : le titre YouTube / Facebook (ou le nom du fichier) est repris automatiquement. Vous pourrez tout changer ensuite, vidéo par vidéo, avec « Modifier ».'),
           fld('Page de l’appli', section), countryRow, catRow,
-          h('div', { class: 'fld' }, h('label', {}, 'Toute une chaîne ou une playlist YouTube'), h('div', { style: 'display:flex;gap:8px' }, chan, seek), h('div', { class: 'help' }, 'Collez le lien de la chaîne (ex. https://www.youtube.com/@NomDeLaChaine) : ses vidéos récentes (une centaine) s’affichent. Décochez celles que vous ne voulez pas, puis « Tout ajouter ».'), found),
+          h('div', { class: 'fld' }, h('label', {}, 'Toute une chaîne ou une playlist YouTube'), h('div', { style: 'display:flex;gap:8px' }, chan, seek), h('div', { class: 'help' }, 'Collez le lien de la chaîne (ex. https://www.youtube.com/@NomDeLaChaine) : ses vidéos récentes (une centaine) s’affichent. Décochez celles que vous ne voulez pas, puis « Tout ajouter ». Mauvaise page la première fois ? Recollez le lien, choisissez la bonne page et cochez celles « déjà dans l’appli » : elles sont déplacées, sans doublon.'), found),
           fld('Ou des liens YouTube / Facebook (un par ligne)', links),
           h('div', { class: 'fld' }, h('label', {}, 'Ou fichiers vidéo (' + MAX_MB + ' Mo maximum chacun)'), h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, 'Choisir des fichiers'), input, picked),
           h('div', { class: 'fld' }, h('label', { class: 'check' }, pin, 'Mettre ces vidéos en tête de leur page')),
@@ -1652,23 +1661,35 @@ function videoBulkBox(key) {
       const urls = [...new Set(links.value.split(/\s+/).map(x => x.trim()).filter(x => /^https?:\/\//i.test(x)))];
       const files = [...input.files];
       const chosen = picks.filter(v => v.box.checked && !v.box.disabled).reverse();
+      if (!haveMap) haveMap = await loadHave();
       if (!urls.length && !files.length && !chosen.length) return toast('Cochez des vidéos, collez un lien ou choisissez un fichier.', true);
       const culte = section.value === 'cultes';
       const base = { section: section.value, country: culte ? null : (country.value || null), category: culte ? cat.value : 'autre', is_published: true, is_downloadable: true };
       if (pin.checked) base.pinned_at = new Date().toISOString();
       go.disabled = true; uploading++;
-      const total = chosen.length + urls.length + files.length; let n = 0, ok = 0; const fails = [];
+      const total = chosen.length + urls.length + files.length; let n = 0, ok = 0, moved = 0; const fails = [];
+      // Déjà dans l'appli : la première fiche est déplacée sur la page choisie, les doublons éventuels sont supprimés.
+      const move = async rows => {
+        const patch = { section: base.section, country: base.country, category: base.category };
+        if (base.pinned_at) patch.pinned_at = base.pinned_at;
+        const { error } = await sb.from('sermons').update(patch).eq('id', rows[0].id);
+        if (error) throw error;
+        if (rows.length > 1) { const r2 = await sb.from('sermons').delete().in('id', rows.slice(1).map(x => x.id)); if (r2.error) throw r2.error; }
+      };
       for (const v of chosen) {
         n++; status.textContent = 'Vidéo ' + n + ' / ' + total + ' : « ' + (v.title || v.id) + ' »';
         try {
           const url = 'https://www.youtube.com/watch?v=' + v.id;
-          const { error } = await sb.from('sermons').insert({ ...base, video_url: url, title: v.title || await autoVideoTitle(url) });
-          if (error) throw error; ok++; v.box.checked = false; v.box.disabled = true;
+          if (v.dup) { await move(v.dup); moved++; }
+          else { const { error } = await sb.from('sermons').insert({ ...base, video_url: url, title: v.title || await autoVideoTitle(url) }); if (error) throw error; ok++; }
+          v.box.checked = false; v.box.disabled = true;
         } catch (e) { fails.push((v.title || v.id) + ' : ' + friendly(e)); }
       }
       for (const u of urls) {
         n++; status.textContent = 'Vidéo ' + n + ' / ' + total + ' : recherche du titre…';
         try {
+          const yid = ytId(u);
+          if (yid && haveMap.has(yid)) { await move(haveMap.get(yid)); moved++; continue; }
           const { error } = await sb.from('sermons').insert({ ...base, video_url: u, title: await autoVideoTitle(u) });
           if (error) throw error; ok++;
         } catch (e) { fails.push(u + ' : ' + friendly(e)); }
@@ -1686,9 +1707,10 @@ function videoBulkBox(key) {
         } catch (e) { fails.push(f.name + ' : ' + (e && e.message ? e.message : friendly(e))); }
       }
       uploading--; go.disabled = false;
-      if (fails.length) { status.textContent = ok + ' ajoutée(s). Non ajoutées :\n' + fails.join('\n'); toast(ok + ' vidéo(s) ajoutée(s), ' + fails.length + ' en échec.', true); }
-      else { overlay.remove(); toast(ok + ' vidéo(s) ajoutée(s), visibles dans l’appli.'); }
-      if (ok && current === key) show(key);
+      const done = ok + ' ajoutée(s)' + (moved ? ', ' + moved + ' déplacée(s) sur « ' + secName(base.section) + ' »' : '');
+      if (fails.length) { status.textContent = done + '. Non traitées :\n' + fails.join('\n'); toast(done + ', ' + fails.length + ' en échec.', true); }
+      else { overlay.remove(); toast(done + ', visibles dans l’appli.'); }
+      if ((ok || moved) && current === key) show(key);
     });
   }
 }
