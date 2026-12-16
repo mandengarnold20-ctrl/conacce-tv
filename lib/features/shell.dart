@@ -279,96 +279,67 @@ class _FloatingNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    Widget item(IconData off, IconData on, String label, bool selected, VoidCallback tap) => Expanded(
-          child: Semantics(
-            button: true,
-            selected: selected,
-            label: label,
-            child: InkResponse(
-              onTap: tap,
-              radius: 34,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(selected ? on : off, size: 24, color: selected ? Colors.white : _off),
-                const SizedBox(height: 4),
-                Text(label, style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? Colors.white : _off)),
-                const SizedBox(height: 4),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: selected ? 18 : 0,
-                  height: 3,
-                  decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(2)),
-                ),
-              ]),
-            ),
-          ),
-        );
-    final onTv = tab == AppTab.tv;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom : 12),
-      child: SizedBox(
-        height: 78,
-        child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(26),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                height: 70,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE60D1652), Color(0xF5050A2C)]),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: const Color(0x1FFFFFFF)),
-                ),
-                child: Row(children: [
-                  item(Icons.home_outlined, Icons.home_rounded, 'Accueil', tab == AppTab.home, () => onSelect(AppTab.home)),
-                  item(Icons.smart_display_outlined, Icons.smart_display_rounded, 'Vidéos', tab == AppTab.videos, () => onSelect(AppTab.videos)),
-                  const Expanded(child: SizedBox()),
-                  item(Icons.radio_outlined, Icons.radio_rounded, 'Radio', tab == AppTab.radio, () => onSelect(AppTab.radio)),
-                  item(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Plus', _more.contains(tab), () => _openMore(context)),
-                ]),
-              ),
-            ),
-          ),
-          // TV : gros bouton rond au centre, posé un peu au-dessus de la barre.
-          Positioned(
-            top: -14,
+    // Barre fine et flottante, icônes seules (comme l'appli Facebook) :
+    // l'onglet choisi est posé dans une pastille plus claire.
+    Widget item(IconData off, IconData on, String label, bool selected, VoidCallback tap, {bool dot = false}) => Expanded(
+          child: Tooltip(
+            message: label,
             child: Semantics(
               button: true,
-              selected: onTv,
-              label: 'TV en direct',
-              child: GestureDetector(
-                onTap: () => onSelect(AppTab.tv),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(
-                    width: 62,
-                    height: 62,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFF060B30), width: 4),
-                      boxShadow: [BoxShadow(color: onTv ? const Color(0x80FFFFFF) : const Color(0x26FFFFFF), blurRadius: onTv ? 24 : 14, offset: const Offset(0, 4))],
-                    ),
-                    child: Stack(alignment: Alignment.center, children: [
-                      const Icon(Icons.live_tv_rounded, color: AppColors.navy, size: 28),
-                      if (isLive)
+              selected: selected,
+              label: label,
+              child: InkWell(
+                onTap: tap,
+                borderRadius: BorderRadius.circular(22),
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    width: 64,
+                    height: 44,
+                    decoration: BoxDecoration(color: selected ? const Color(0x2EFFFFFF) : Colors.transparent, borderRadius: BorderRadius.circular(22)),
+                    child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                      Icon(selected ? on : off, size: 27, color: selected ? Colors.white : const Color(0xFFC9CFEA)),
+                      if (dot)
                         Positioned(
-                          top: 9,
-                          right: 9,
+                          top: 7,
+                          right: 14,
                           child: Container(
-                            width: 11,
-                            height: 11,
-                            decoration: BoxDecoration(color: AppColors.live, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(color: AppColors.live, shape: BoxShape.circle, border: Border.all(color: const Color(0xFF0B1240), width: 1.5)),
                           ),
                         ),
                     ]),
                   ),
-                  const SizedBox(height: 3),
-                  Text('TV', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: onTv ? Colors.white : _off)),
-                ]),
+                ),
               ),
             ),
           ),
-        ]),
+        );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottom > 0 ? bottom : 10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xEB0B1240),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: const Color(0x1AFFFFFF)),
+            ),
+            child: Row(children: [
+              item(Icons.home_outlined, Icons.home_rounded, 'Accueil', tab == AppTab.home, () => onSelect(AppTab.home)),
+              item(Icons.smart_display_outlined, Icons.smart_display_rounded, 'Vidéos', tab == AppTab.videos, () => onSelect(AppTab.videos)),
+              item(Icons.live_tv_outlined, Icons.live_tv_rounded, 'TV en direct', tab == AppTab.tv, () => onSelect(AppTab.tv), dot: isLive),
+              item(Icons.radio_outlined, Icons.radio_rounded, 'Radio', tab == AppTab.radio, () => onSelect(AppTab.radio)),
+              item(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Plus', _more.contains(tab), () => _openMore(context)),
+            ]),
+          ),
+        ),
       ),
     );
   }
