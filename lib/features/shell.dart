@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import 'live_screen.dart';
 import 'org_screen.dart';
 import 'radio_screen.dart';
 import 'sermons_screen.dart';
+import 'works_screen.dart';
 
 /// Menu de l'appli Conacce Afrique : Accueil, Le Général, TV, Radio, Vidéos, CCC, CIU, Contact.
 /// (CCA, cultes, audio, musique et Œuvres d'Or s'ouvrent depuis l'Accueil ; le mur des commentaires depuis la TV.)
@@ -232,7 +234,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       ]),
       bottomNavigationBar: wide || immersive
           ? null
-          : _ScrollNavBar(items: items, selected: tab.index, onSelect: select),
+          : _FloatingNavBar(tab: tab, isLive: isLive, onSelect: (t) => select(t.index)),
     );
     if (!isTvDevice) return scaffold;
     // Téléviseur : Retour depuis le menu = retour à la chaîne ; sur la chaîne, deux fois Retour = quitter.
@@ -260,6 +262,182 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   DateTime? _lastBack;
+}
+
+/// Barre du bas flottante et arrondie, sur fond bleu nuit : Accueil · Vidéos · TV (gros bouton au centre) · Radio · Plus.
+/// « Plus » ouvre le reste : Le Général, CCC, CIU, Œuvres d'Or, Contact.
+class _FloatingNavBar extends StatelessWidget {
+  const _FloatingNavBar({required this.tab, required this.isLive, required this.onSelect});
+
+  final AppTab tab;
+  final bool isLive;
+  final ValueChanged<AppTab> onSelect;
+
+  static const _more = [AppTab.general, AppTab.ccc, AppTab.ciu, AppTab.contact];
+  static const _off = Color(0xFF8A93C4);
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    Widget item(IconData off, IconData on, String label, bool selected, VoidCallback tap) => Expanded(
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: label,
+            child: InkResponse(
+              onTap: tap,
+              radius: 34,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(selected ? on : off, size: 24, color: selected ? Colors.white : _off),
+                const SizedBox(height: 4),
+                Text(label, style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: selected ? Colors.white : _off)),
+                const SizedBox(height: 4),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: selected ? 18 : 0,
+                  height: 3,
+                  decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(2)),
+                ),
+              ]),
+            ),
+          ),
+        );
+    final onTv = tab == AppTab.tv;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, bottom > 0 ? bottom : 12),
+      child: SizedBox(
+        height: 78,
+        child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                height: 70,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE60D1652), Color(0xF5050A2C)]),
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: const Color(0x1FFFFFFF)),
+                ),
+                child: Row(children: [
+                  item(Icons.home_outlined, Icons.home_rounded, 'Accueil', tab == AppTab.home, () => onSelect(AppTab.home)),
+                  item(Icons.smart_display_outlined, Icons.smart_display_rounded, 'Vidéos', tab == AppTab.videos, () => onSelect(AppTab.videos)),
+                  const Expanded(child: SizedBox()),
+                  item(Icons.radio_outlined, Icons.radio_rounded, 'Radio', tab == AppTab.radio, () => onSelect(AppTab.radio)),
+                  item(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Plus', _more.contains(tab), () => _openMore(context)),
+                ]),
+              ),
+            ),
+          ),
+          // TV : gros bouton rond au centre, posé un peu au-dessus de la barre.
+          Positioned(
+            top: -14,
+            child: Semantics(
+              button: true,
+              selected: onTv,
+              label: 'TV en direct',
+              child: GestureDetector(
+                onTap: () => onSelect(AppTab.tv),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AppColors.sunGradient,
+                      border: Border.all(color: const Color(0xFF060B30), width: 4),
+                      boxShadow: [BoxShadow(color: onTv ? const Color(0x99FC6306) : const Color(0x4DFC6306), blurRadius: onTv ? 24 : 14, offset: const Offset(0, 4))],
+                    ),
+                    child: Stack(alignment: Alignment.center, children: [
+                      const Icon(Icons.live_tv_rounded, color: AppColors.navy, size: 28),
+                      if (isLive)
+                        Positioned(
+                          top: 9,
+                          right: 9,
+                          child: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(color: AppColors.live, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+                          ),
+                        ),
+                    ]),
+                  ),
+                  const SizedBox(height: 3),
+                  Text('TV', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: onTv ? Colors.white : _off)),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  void _openMore(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        Widget tile(IconData icon, String label, String sub, bool selected, VoidCallback tap) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  tap();
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: selected ? const Color(0x22F9CA22) : const Color(0x12FFFFFF),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: selected ? const Color(0x66F9CA22) : const Color(0x14FFFFFF)),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(13)),
+                      child: Icon(icon, color: AppColors.navy, size: 23),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: Colors.white)),
+                        const SizedBox(height: 2),
+                        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      ]),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: _off),
+                  ]),
+                ),
+              ),
+            );
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1652), Color(0xFF050A2C)]),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: const Color(0x1FFFFFFF)),
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(
+                child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 14), decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(2))),
+              ),
+              tile(Icons.military_tech_rounded, 'Le Général', 'Biographie et photos du Général', tab == AppTab.general, () => onSelect(AppTab.general)),
+              tile(Icons.groups_rounded, 'CCC', 'Vidéos, photos et rendez-vous', tab == AppTab.ccc, () => onSelect(AppTab.ccc)),
+              tile(Icons.school_rounded, 'CIU', 'Vidéos, photos et rendez-vous', tab == AppTab.ciu, () => onSelect(AppTab.ciu)),
+              tile(Icons.menu_book_rounded, 'Œuvres d’Or', 'Les ouvrages à lire dans l’appli', false, () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
+              tile(Icons.mail_rounded, 'Contact et prière', 'Écrire à l’équipe, confier un sujet de prière', tab == AppTab.contact, () => onSelect(AppTab.contact)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Barre du bas qui défile au doigt : on peut ajouter autant d'onglets que l'on veut.

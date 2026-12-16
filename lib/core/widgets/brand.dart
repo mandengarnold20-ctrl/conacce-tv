@@ -54,9 +54,9 @@ class _GlowPainter extends CustomPainter {
   final double v;
 
   // Couleurs relevées sur l'image de référence.
-  static const _deep = Color(0xFF020A4C);   // bleu nuit (coins sombres)
-  static const _mid = Color(0xFF02056F);    // bleu foncé
-  static const _bright = Color(0xFF0108F4); // bleu vif (la lueur)
+  static const _deep = Color(0xFF02051F);   // bleu nuit (coins sombres)
+  static const _mid = Color(0xFF060E42);    // bleu foncé
+  static const _bright = Color(0xFF1A2BB0); // bleu vif (la lueur)
 
   @override
   void paint(Canvas canvas, Size size) {
