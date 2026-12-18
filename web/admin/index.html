@@ -870,6 +870,7 @@
   .mt .fld .req { color: #F17033; }
   .mt .up .bar i { background: linear-gradient(90deg, #F48A3C, #E5502A); }
   .mt a { color: #F48A3C; }
+  .mt a.mt-nav { color: #8790AE; } .mt a.mt-nav:hover { color: #fff; }
   .mt-link:hover { color: #F17033; }
 </style>
 </head>
@@ -3730,7 +3731,7 @@ async function showRegie() {
     RG_DAYS.forEach((d, i) => {
       const n = dayItems(i).length;
       dayTabs.append(h('button', { role: 'tab', 'aria-selected': i === R.day ? 'true' : 'false', class: i === R.day ? 'on' : '', onclick: () => { R.day = i; R.timeEdited = false; draw(); } },
-         + d + (n ? ` · ${n}` : ''), h('small', {}, spOf(i) ? spOf(i).name : i === dayIdx(now()) ? 'aujourd’hui' : new Date(dayStart(i)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))));
+         d + (n ? ` · ${n}` : ''), h('small', {}, spOf(i) ? spOf(i).name : i === dayIdx(now()) ? 'aujourd’hui' : new Date(dayStart(i)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))));
     });
     lane.textContent = '';
     for (const b of dayBlocks(R.day)) {
