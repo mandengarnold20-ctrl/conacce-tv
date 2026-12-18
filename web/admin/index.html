@@ -830,6 +830,47 @@
   .login::before { background: linear-gradient(90deg, #E0000F, #F17033); }
   .up { background: #0b0f1e; border-color: rgba(255,255,255,.12); }
   #toast { background: #121930; border: 1px solid rgba(255,255,255,.12); }
+
+  /* Studio, bannières, équipe : mêmes couleurs que me tv (plus de jaune ni de bleu vif) */
+  .mt .chart .b { background: linear-gradient(180deg, #F48A3C, #E5502A); }
+  .mt .st { background: transparent; }
+  .mt .st-card, .mt .rg-scr, .mt .rg-mid, .mt .rg-live, .mt .rg-pan, .mt .st-reserve, .mt .st-bell, .mt .st-me { background: #0d1324; border-color: rgba(255,255,255,.07); }
+  .mt .st input, .mt .st select, .mt .st textarea, .mt .st-search, .mt .st-days { background: #0b0f1e; border-color: rgba(255,255,255,.10); }
+  .mt .st-search:focus-within { outline: none; box-shadow: 0 0 0 3px rgba(241,112,51,.18); }
+  .mt .st .btn { background: #121930; border: 1px solid rgba(255,255,255,.10); color: #E8ECF6; }
+  .mt .st .btn:hover { background: #172040; border-color: rgba(255,255,255,.22); }
+  .mt .st .btn.primary, .mt .st .btn.sun-btn { background: #5C0311; border: 1px solid #A10B21; color: #fff; animation: none; }
+  .mt .sun, .mt .st .sun { background: #121930; border: 1px solid rgba(255,255,255,.10); color: #C9CFE2; animation: none; }
+  .mt .rg-trans { border-color: rgba(255,255,255,.08); background: #0d1324; }
+  .mt .rg-ctl .btn.on { background: #F17033; border-color: #F17033; color: #fff; }
+  .mt .st input[type=range], .mt .st input.rg-tbar { accent-color: #F17033; }
+  .mt .rg-bar i, .mt .rg-pan.week > header::before, .mt .rg-ups div i::before { background: #F17033; }
+  .mt .rg-dot.wait { background: #F17033; }
+  .mt .rg-row .d .w { color: #F17033; } .mt .rg-row .d .w.on { color: #FF8A4C; }
+  .mt .rg-row .a button:hover { border-color: rgba(255,255,255,.25); }
+  .mt .rg-row .a button.pri { color: #F17033; border-color: rgba(241,112,51,.45); }
+  .mt .rg-row.onair { background: rgba(224,0,15,.10); box-shadow: inset 3px 0 0 #E0000F; }
+  .mt .rg-row .th { background: linear-gradient(135deg, #1a2140, #0b0f1e); }
+  .mt .rg-box .msg { background: radial-gradient(120% 90% at 30% 20%, #161c33 0%, #080b16 70%); }
+  .mt .rg-scr.air.paused .lab b { background: #F17033; color: #fff; }
+  .mt .st-tabs { background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,.07); border-radius: 0; gap: 18px; padding: 0; }
+  .mt .st-tabs button { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: #9AA3BF; font-weight: 600; }
+  .mt .st-tabs button.on { background: transparent; color: #fff; border-bottom-color: #E0102A; }
+  .mt .bn-tabs button.on { background: transparent; color: #fff; border-color: transparent; border-bottom: 2px solid #E0102A; border-radius: 0; }
+  .mt .bn-seg button.on { background: #fff; color: #0b0f1e; border-color: #fff; }
+  .mt .st-chip.on { background: #fff; color: #0b0f1e; border-color: #fff; }
+  .mt .st-nav.on { background: #121930; color: #fff; }
+  .mt .st-days button.on { background: #F17033; color: #fff; } .mt .st-days button.on small { color: #fff; }
+  .mt .tl-drop, .mt .tl-drop span { background: #F17033; color: #fff; }
+  .mt .tm-role.owner, .mt .tm-role.admin { background: rgba(241,112,51,.14); color: #F17033; }
+  .mt .tm-roles .admin { border-color: rgba(241,112,51,.3); } .mt .tm-roles .admin b { color: #F17033; }
+  .mt .hb-swatch.on, .mt .ab-brk.sel { border-color: #F17033; box-shadow: 0 0 0 2px rgba(241,112,51,.3); }
+  .mt .st-bell b { background: #E0000F; color: #fff; }
+  .mt .st-me small { color: #9AA3BF; }
+  .mt .fld .req { color: #F17033; }
+  .mt .up .bar i { background: linear-gradient(90deg, #F48A3C, #E5502A); }
+  .mt a { color: #F48A3C; }
+  .mt-link:hover { color: #F17033; }
 </style>
 </head>
 <body>
