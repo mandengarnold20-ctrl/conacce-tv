@@ -9,9 +9,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Fond de l'appli : un bleu nuit profond sur lequel une grande lueur bleu vif
-/// se promène en douceur. Là où elle passe, le bleu s'éclaire ; là où elle quitte,
-/// le bleu foncé reprend sa place, ce qui donne un dégradé vivant.
+/// Fond de l'appli : du noir sur lequel de grandes nappes de couleur floues
+/// glissent lentement de gauche à droite et se mélangent (bleu vif dominant,
+/// bleu nuit et une touche de lavande), le haut restant noir.
 class WaveBackground extends StatefulWidget {
   const WaveBackground({super.key, required this.child});
 
@@ -22,8 +22,8 @@ class WaveBackground extends StatefulWidget {
 }
 
 class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProviderStateMixin {
-  // Une promenade complète en 40 s, en boucle sans à-coup.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 40))..repeat();
+  // Un cycle complet en 24 s, en boucle sans à-coup.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
 
   @override
   void dispose() {
@@ -48,46 +48,73 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
   }
 }
 
+/// Une nappe de couleur : position de départ, amplitude du glissement, taille, couleur.
+class _Blob {
+  const _Blob(this.x, this.y, this.dx, this.dy, this.fx, this.fy, this.phase, this.r, this.color);
+  final double x, y, dx, dy, r, phase;
+  final int fx, fy; // fréquences entières : la boucle se referme sans saut
+  final Color color;
+}
+
 class _GlowPainter extends CustomPainter {
   _GlowPainter(this.v);
 
   final double v;
 
-  // Couleurs relevées sur l'image de référence.
-  static const _deep = Color(0xFF02051F);   // bleu nuit (coins sombres)
-  static const _mid = Color(0xFF060E42);    // bleu foncé
-  static const _bright = Color(0xFF1A2BB0); // bleu vif (la lueur)
+  static const _black = Color(0xFF01030C);
+
+  static const _blobs = <_Blob>[
+    // Bleu vif dominant (bas gauche), qui glisse lentement d'un côté à l'autre.
+    _Blob(.10, .92, .40, .08, 1, 2, 0.0, .70, Color(0xF01238FF)),
+    // Bleu roi à droite.
+    _Blob(.90, .70, .35, .15, 1, 1, 2.1, .55, Color(0xB30B24D8)),
+    // Bleu nuit au milieu, qui fond dans le noir du haut.
+    _Blob(.50, .25, .50, .10, 2, 1, 4.0, .50, Color(0x80061396)),
+    // Lueur lavande, tout en bas à gauche, qui accroche la lumière.
+    _Blob(.02, 1.0, .25, .05, 2, 3, 1.3, .30, Color(0xB38A9AFF)),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final rect = Offset.zero & size;
     final a = v * 2 * math.pi;
-    // Fond : bleu nuit, un peu moins sombre au centre.
+    canvas.drawRect(rect, Paint()..color = _black);
+    // Nappes étirées en largeur (effet de filé horizontal, comme une caméra qui glisse).
+    const squash = .55;
+    canvas.save();
+    canvas.scale(1, squash);
+    final hh = h / squash;
+    final big = math.max(w, h);
+    for (final b in _blobs) {
+      final c = Offset(
+        w * (b.x + b.dx * math.sin(a * b.fx + b.phase)),
+        hh * (b.y + b.dy * math.cos(a * b.fy + b.phase)),
+      );
+      final r = big * b.r;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            c,
+            r,
+            [b.color, b.color.withValues(alpha: b.color.a * .55), b.color.withAlpha(0)],
+            [0, .45, 1],
+          ),
+      );
+    }
+    canvas.restore();
+    // Un voile noir en haut, pour que le texte reste bien lisible.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_mid, _deep, _mid],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x99000000), Color(0x00000000), Color(0x33000000)],
+          stops: [0, .5, 1],
         ).createShader(rect),
-    );
-    // La lueur bleu vif : elle parcourt toute la surface (boucle fermée, sans saut).
-    final c = Offset(
-      w * (.5 + .55 * math.cos(a) + .1 * math.sin(2 * a)),
-      h * (.5 + .55 * math.sin(a + .9) + .08 * math.cos(3 * a)),
-    );
-    final r = math.max(w, h) * 1.05;
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          c,
-          r,
-          [_bright, _bright.withAlpha(150), _bright.withAlpha(45), _bright.withAlpha(0)],
-          [0, .3, .62, 1],
-        ),
     );
   }
 
