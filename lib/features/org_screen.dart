@@ -62,8 +62,11 @@ class OrgScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final info = page == null ? null : ref.watch(orgPageProvider(page!)).valueOrNull;
-    final showVideos = info?.showVideos ?? true;
-    final showGallery = info?.showGallery ?? true;
+    // Une rubrique vide est masquée (pas de « … arrivent bientôt »).
+    final vidsAll = ref.watch(sermonsProvider((org, null))).valueOrNull ?? const <Sermon>[];
+    final picsAll = ref.watch(galleryProvider(org)).valueOrNull ?? const <GalleryPhoto>[];
+    final showVideos = (info?.showVideos ?? true) && vidsAll.isNotEmpty;
+    final showGallery = (info?.showGallery ?? true) && picsAll.isNotEmpty;
     var view = ref.watch(_orgViewProvider(org));
     if (!showVideos) view = 1;
     if (!showGallery) view = 0;
@@ -177,7 +180,7 @@ class OrgScreen extends ConsumerWidget {
         error: (_, __) => [const SliverToBoxAdapter(child: _Empty('Connexion impossible pour le moment.'))],
         data: (all) {
           final items = all.where((v) => keep(v.country)).toList();
-          if (items.isEmpty) return [const SliverToBoxAdapter(child: _Empty('Les vidéos arrivent bientôt.'))];
+          if (items.isEmpty) return [const SliverToBoxAdapter(child: _Empty('Aucune vidéo pour ce pays.'))];
           return [
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -192,7 +195,7 @@ class OrgScreen extends ConsumerWidget {
         error: (_, __) => [const SliverToBoxAdapter(child: _Empty('Connexion impossible pour le moment.'))],
         data: (all) {
           final items = all.where((p) => keep(p.country)).toList();
-          if (items.isEmpty) return [const SliverToBoxAdapter(child: _Empty('Les photos arrivent bientôt.'))];
+          if (items.isEmpty) return [const SliverToBoxAdapter(child: _Empty('Aucune photo pour ce pays.'))];
           return [
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 20),

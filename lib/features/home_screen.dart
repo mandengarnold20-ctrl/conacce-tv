@@ -84,6 +84,8 @@ class HomeScreen extends ConsumerWidget {
     final banners = ref.watch(homeBannersProvider).valueOrNull ?? const <HomeBanner>[];
     final featured = ref.watch(featuredVideosProvider);
     final works = ref.watch(worksProvider).valueOrNull ?? const <Work>[];
+    // La radio n'apparaît que si son lien de diffusion est renseigné dans la régie.
+    final radioReady = (ref.watch(radioProvider).valueOrNull?.streamUrl ?? '').isNotEmpty;
     final width = MediaQuery.sizeOf(context).width;
 
     // Bannière défilante : les affiches de la régie (l'image porte son texte, comme sur me tv).
@@ -141,7 +143,7 @@ class HomeScreen extends ConsumerWidget {
           ]);
         case 'tv':
           final tv = _NowOnTv(onTap: () => _go(ref, AppTab.tv));
-          final withRadio = next?.key == 'radio' && width >= 760;
+          final withRadio = radioReady && next?.key == 'radio' && width >= 760;
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             child: withRadio
@@ -155,6 +157,7 @@ class HomeScreen extends ConsumerWidget {
                 : tv,
           );
         case 'radio':
+          if (!radioReady) return const SizedBox.shrink();
           return Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: _RadioCard(onTap: () => _go(ref, AppTab.radio)));
         case 'agenda':
           if (events.isEmpty) return const SizedBox.shrink();
@@ -276,18 +279,16 @@ class HomeScreen extends ConsumerWidget {
       _Stories(items: [
         _Story('Le Général', image: settings.bio.portrait, icon: Icons.military_tech_rounded, onTap: () => _go(ref, AppTab.general)),
         _Story('Conacce TV', icon: Icons.live_tv_rounded, live: onAirNow, onTap: () => _go(ref, AppTab.tv)),
-        _Story('Radio', icon: Icons.radio_rounded, onTap: () => _go(ref, AppTab.radio)),
+        if (radioReady) _Story('Radio', icon: Icons.radio_rounded, onTap: () => _go(ref, AppTab.radio)),
         _Story('CCC', slug: 'ccc', icon: Icons.groups_rounded, onTap: () => _go(ref, AppTab.ccc)),
         _Story('CIU', slug: 'ciu', icon: Icons.school_rounded, onTap: () => _go(ref, AppTab.ciu)),
         _Story('Kanodi', slug: 'kanodi', icon: Icons.volunteer_activism_rounded, onTap: () => openSection(context, 'Kanodi', const OrgScreen.kanodi())),
         _Story('CCA', asset: 'assets/images/conacce_chaplains.png', icon: Icons.public_rounded, onTap: () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca())),
-        _Story('Œuvres d’Or', icon: Icons.menu_book_rounded, onTap: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
-        _Story('Musique', icon: Icons.music_note_rounded, onTap: () => openSection(context, 'Musique', const WorshipScreen())),
+        if (works.isNotEmpty) _Story('Œuvres d’Or', icon: Icons.menu_book_rounded, onTap: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
       ]),
       _Chips(items: [
         ('Tout', true, () {}),
         for (final c in SermonCategory.shown) (c.label, false, () => seeVideos(c)),
-        ('Musique', false, () => openSection(context, 'Musique', const WorshipScreen())),
         ('Audio', false, () => openSection(context, 'Audio', const WorshipScreen.audio())),
         ('Agenda', false, () => openSection(context, 'Agenda et annonces', const EventsScreen())),
       ]),

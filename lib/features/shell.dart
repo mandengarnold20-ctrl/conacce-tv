@@ -193,7 +193,8 @@ class _AppShellState extends ConsumerState<AppShell> {
           PageView(
             controller: _pager,
             // Pas de glissement pendant une vidéo en plein écran.
-            physics: ref.watch(immersiveProvider) ? const NeverScrollableScrollPhysics() : const PageScrollPhysics(),
+            // Pas de glissement d'une page à l'autre : on change de page avec la barre du bas.
+            physics: const NeverScrollableScrollPhysics(),
             onPageChanged: (i) {
               if (AppTab.values[i] == ref.read(currentTabProvider)) return;
               _fromSwipe = true;
@@ -234,7 +235,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       ]),
       bottomNavigationBar: wide || immersive
           ? null
-          : _FloatingNavBar(tab: tab, isLive: isLive, onSelect: (t) => select(t.index)),
+          : _FloatingNavBar(
+              tab: tab,
+              isLive: isLive,
+              showRadio: (ref.watch(radioProvider).valueOrNull?.streamUrl ?? '').isNotEmpty,
+              showWorks: (ref.watch(worksProvider).valueOrNull ?? const []).isNotEmpty,
+              onSelect: (t) => select(t.index),
+            ),
     );
     if (!isTvDevice) return scaffold;
     // Téléviseur : Retour depuis le menu = retour à la chaîne ; sur la chaîne, deux fois Retour = quitter.
@@ -267,7 +274,11 @@ class _AppShellState extends ConsumerState<AppShell> {
 /// Barre du bas flottante et arrondie, sur fond bleu nuit : Accueil · Vidéos · TV (gros bouton au centre) · Radio · Plus.
 /// « Plus » ouvre le reste : Le Général, CCC, CIU, Œuvres d'Or, Contact.
 class _FloatingNavBar extends StatelessWidget {
-  const _FloatingNavBar({required this.tab, required this.isLive, required this.onSelect});
+  const _FloatingNavBar({required this.tab, required this.isLive, required this.onSelect, this.showRadio = true, this.showWorks = true});
+
+  /// La radio et les Œuvres d'Or ne s'affichent que lorsqu'elles ont un contenu.
+  final bool showRadio;
+  final bool showWorks;
 
   final AppTab tab;
   final bool isLive;
@@ -335,7 +346,7 @@ class _FloatingNavBar extends StatelessWidget {
               item(Icons.home_outlined, Icons.home_rounded, 'Accueil', tab == AppTab.home, () => onSelect(AppTab.home)),
               item(Icons.smart_display_outlined, Icons.smart_display_rounded, 'Vidéos', tab == AppTab.videos, () => onSelect(AppTab.videos)),
               item(Icons.live_tv_rounded, Icons.live_tv_rounded, 'TV en direct', tab == AppTab.tv, () => onSelect(AppTab.tv), dot: isLive),
-              item(Icons.radio_outlined, Icons.radio_rounded, 'Radio', tab == AppTab.radio, () => onSelect(AppTab.radio)),
+              if (showRadio) item(Icons.radio_outlined, Icons.radio_rounded, 'Radio', tab == AppTab.radio, () => onSelect(AppTab.radio)),
               item(Icons.grid_view_outlined, Icons.grid_view_rounded, 'Plus', _more.contains(tab), () => _openMore(context)),
             ]),
           ),
@@ -401,7 +412,7 @@ class _FloatingNavBar extends StatelessWidget {
               tile(Icons.military_tech_rounded, 'Le Général', 'Biographie et photos du Général', tab == AppTab.general, () => onSelect(AppTab.general)),
               tile(Icons.groups_rounded, 'CCC', 'Vidéos, photos et rendez-vous', tab == AppTab.ccc, () => onSelect(AppTab.ccc)),
               tile(Icons.school_rounded, 'CIU', 'Vidéos, photos et rendez-vous', tab == AppTab.ciu, () => onSelect(AppTab.ciu)),
-              tile(Icons.menu_book_rounded, 'Œuvres d’Or', 'Les ouvrages à lire dans l’appli', false, () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
+              if (showWorks) tile(Icons.menu_book_rounded, 'Œuvres d’Or', 'Les ouvrages à lire dans l’appli', false, () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
               tile(Icons.mail_rounded, 'Contact et prière', 'Écrire à l’équipe, confier un sujet de prière', tab == AppTab.contact, () => onSelect(AppTab.contact)),
             ]),
           ),
