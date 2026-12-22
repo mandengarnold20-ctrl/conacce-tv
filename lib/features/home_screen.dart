@@ -143,7 +143,7 @@ class HomeScreen extends ConsumerWidget {
           if (forts.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SectionTitle(p.titleOr('Temps forts'), onSeeAll: () => seeVideos(SermonCategory.tempsForts)),
-            _VideoRow(items: forts),
+            _VideoRow(items: forts, autoScroll: false),
           ]);
         case 'tv':
           final tv = _NowOnTv(onTap: () => _go(ref, AppTab.tv));
@@ -280,22 +280,7 @@ class HomeScreen extends ConsumerWidget {
     // puis les « chaînes » de la Conacce en ronds, et les filtres en pastilles.
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _TopBar(onSearch: () => seeVideos(null), onMail: () => _go(ref, AppTab.contact)),
-      _Stories(items: [
-        _Story('Le Général', image: settings.bio.portrait, icon: Icons.military_tech_rounded, onTap: () => _go(ref, AppTab.general)),
-        _Story('Conacce TV', icon: Icons.live_tv_rounded, live: onAirNow, onTap: () => _go(ref, AppTab.tv)),
-        if (radioReady) _Story('Radio', icon: Icons.radio_rounded, onTap: () => _go(ref, AppTab.radio)),
-        _Story('CCC', slug: 'ccc', icon: Icons.groups_rounded, onTap: () => _go(ref, AppTab.ccc)),
-        _Story('CIU', slug: 'ciu', icon: Icons.school_rounded, onTap: () => _go(ref, AppTab.ciu)),
-        if (kanodiHas) _Story('Kanodi', slug: 'kanodi', icon: Icons.volunteer_activism_rounded, onTap: () => openSection(context, 'Kanodi', const OrgScreen.kanodi())),
-        _Story('CCA', asset: 'assets/images/conacce_chaplains.png', icon: Icons.public_rounded, onTap: () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca())),
-        if (works.isNotEmpty) _Story('Œuvres d’Or', icon: Icons.menu_book_rounded, onTap: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
-      ]),
-      _Chips(items: [
-        ('Tout', true, () {}),
-        for (final c in SermonCategory.shown) (c.label, false, () => seeVideos(c)),
-        ('Audio', false, () => openSection(context, 'Audio', const WorshipScreen.audio())),
-        ('Agenda', false, () => openSection(context, 'Agenda et annonces', const EventsScreen())),
-      ]),
+      // Ronds des « chaînes » et pastilles retirés : la bannière remonte juste sous le logo.
       const SizedBox(height: 6),
     ]);
 
@@ -570,9 +555,12 @@ class _WhiteTop extends StatelessWidget {
 /// Rangée de vidéos qui défile toute seule (une vidéo toutes les 4 s) ;
 /// dès qu'on la touche, elle s'arrête un moment pour laisser la main.
 class _VideoRow extends StatefulWidget {
-  const _VideoRow({required this.items});
+  const _VideoRow({required this.items, this.autoScroll = true});
 
   final List<Sermon> items;
+
+  /// « À la une » défile seule ; « Temps forts » reste immobile (on la fait glisser au doigt).
+  final bool autoScroll;
 
   @override
   State<_VideoRow> createState() => _VideoRowState();
@@ -587,7 +575,7 @@ class _VideoRowState extends State<_VideoRow> {
   @override
   void initState() {
     super.initState();
-    _t = Timer.periodic(const Duration(seconds: 4), (_) => _next());
+    if (widget.autoScroll) _t = Timer.periodic(const Duration(seconds: 4), (_) => _next());
   }
 
   void _next() {
