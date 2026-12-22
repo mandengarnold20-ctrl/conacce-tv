@@ -86,6 +86,10 @@ class HomeScreen extends ConsumerWidget {
     final works = ref.watch(worksProvider).valueOrNull ?? const <Work>[];
     // La radio n'apparaît que si son lien de diffusion est renseigné dans la régie.
     final radioReady = (ref.watch(radioProvider).valueOrNull?.streamUrl ?? '').isNotEmpty;
+    // Kanodi n'apparaît que s'il a du contenu (vidéos, photos ou présentation).
+    final kanodiHas = (ref.watch(sermonsProvider(('kanodi', null))).valueOrNull?.isNotEmpty ?? false) ||
+        (ref.watch(galleryProvider('kanodi')).valueOrNull?.isNotEmpty ?? false) ||
+        ((ref.watch(orgPageProvider('kanodi')).valueOrNull?.about ?? '').isNotEmpty);
     final width = MediaQuery.sizeOf(context).width;
 
     // Bannière défilante : les affiches de la régie (l'image porte son texte, comme sur me tv).
@@ -282,7 +286,7 @@ class HomeScreen extends ConsumerWidget {
         if (radioReady) _Story('Radio', icon: Icons.radio_rounded, onTap: () => _go(ref, AppTab.radio)),
         _Story('CCC', slug: 'ccc', icon: Icons.groups_rounded, onTap: () => _go(ref, AppTab.ccc)),
         _Story('CIU', slug: 'ciu', icon: Icons.school_rounded, onTap: () => _go(ref, AppTab.ciu)),
-        _Story('Kanodi', slug: 'kanodi', icon: Icons.volunteer_activism_rounded, onTap: () => openSection(context, 'Kanodi', const OrgScreen.kanodi())),
+        if (kanodiHas) _Story('Kanodi', slug: 'kanodi', icon: Icons.volunteer_activism_rounded, onTap: () => openSection(context, 'Kanodi', const OrgScreen.kanodi())),
         _Story('CCA', asset: 'assets/images/conacce_chaplains.png', icon: Icons.public_rounded, onTap: () => openSection(context, 'Conacce Chaplains Afrique', const OrgScreen.cca())),
         if (works.isNotEmpty) _Story('Œuvres d’Or', icon: Icons.menu_book_rounded, onTap: () => openSection(context, 'Œuvres d’Or', const WorksScreen())),
       ]),
