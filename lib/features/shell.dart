@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../core/analytics.dart';
 import '../core/device.dart';
+import '../core/media/screen_awake.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/brand.dart';
@@ -124,6 +125,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
+    // Onglet TV : l'écran du téléphone ne se met pas en veille pendant la chaîne.
+    ScreenAwake.set('tv', ref.read(currentTabProvider) == AppTab.tv);
     Analytics.visit();
     // Verrouillage décidé dans la régie : vérifié chaque minute.
     _lockCheck = Timer.periodic(const Duration(minutes: 1), (_) => ref.invalidate(settingsProvider));
@@ -144,6 +147,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final tab = ref.watch(currentTabProvider);
     // Onglet choisi dans la barre : la page suit (en glissant si elle est voisine).
     ref.listen<AppTab>(currentTabProvider, (_, next) {
+      ScreenAwake.set('tv', next == AppTab.tv);
       if (_fromSwipe || !_pager.hasClients) return;
       final cur = _pager.page?.round() ?? next.index;
       if (cur == next.index) return;

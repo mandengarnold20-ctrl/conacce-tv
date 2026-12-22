@@ -9,6 +9,7 @@ import '../core/analytics.dart';
 import '../core/media/audio_player_service.dart';
 import '../core/media/embed_video.dart';
 import '../core/media/hls_video_player.dart';
+import '../core/media/screen_awake.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/brand.dart';
@@ -461,6 +462,14 @@ class _SermonPlayerScreenState extends ConsumerState<SermonPlayerScreen> {
     if (_audioOnly) WidgetsBinding.instance.addPostFrameCallback((_) => _playAudio());
     // Vidéo YouTube / Facebook : comptée comme une vue dès l'ouverture.
     if (!_audioOnly && widget.sermon.isEmbed) Analytics.sermonPlay(widget.sermon.id);
+    // Vidéo ouverte : l'écran ne se met pas en veille.
+    if (!_audioOnly) ScreenAwake.hold('video-${identityHashCode(this)}');
+  }
+
+  @override
+  void dispose() {
+    ScreenAwake.release('video-${identityHashCode(this)}');
+    super.dispose();
   }
 
   Future<void> _playAudio() async {

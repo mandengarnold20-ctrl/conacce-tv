@@ -6,8 +6,8 @@ import 'models.dart';
 import 'providers.dart';
 
 /// Adresses publiques des textes légaux (publiés avec le site web).
-const kPrivacyUrl = 'https://mandengarnold20-ctrl.github.io/conacce-tv/confidentialite.html';
-const kTermsUrl = 'https://mandengarnold20-ctrl.github.io/conacce-tv/conditions.html';
+const kPrivacyUrl = 'https://tv.conaccechaplainsafrique.com/confidentialite.html';
+const kTermsUrl = 'https://tv.conaccechaplainsafrique.com/conditions.html';
 
 /// Ce que la personne a choisi de ne plus voir sur cet appareil :
 /// les personnes masquées et les commentaires qu'elle a signalés.

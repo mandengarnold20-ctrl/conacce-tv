@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <base href="$FLUTTER_BASE_HREF">
+  <!-- Adresse officielle : tv.conaccechaplainsafrique.com (l'ancienne adresse github.io y renvoie) -->
+  <script>if(/\.github\.io$/.test(location.hostname)){location.replace('https://tv.conaccechaplainsafrique.com'+location.pathname.replace(/^\/conacce-tv/,'')+location.search+location.hash);}</script>
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Conacce Afrique — Conacce TV en direct, Radio Dunamis FM, CCC, CIU, Kanodi, cultes et Œuvres d’Or.">
@@ -546,5 +548,63 @@
   };
   </script>
   <script src="flutter_bootstrap.js" async></script>
+  <!-- Écran allumé pendant une vidéo (iPhone, Android, ordinateur) : repris aussi au retour sur l'appli. -->
+  <script>
+  (function () {
+    if (!('wakeLock' in navigator)) return;
+    var lock = null;
+    function playing() {
+      var vs = document.querySelectorAll('video');
+      for (var i = 0; i < vs.length; i++) { if (!vs[i].paused && !vs[i].ended) return true; }
+      return false;
+    }
+    function sync() {
+      if (document.visibilityState === 'visible' && playing()) {
+        if (!lock) navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }).catch(function () {});
+      } else if (lock && !playing()) { lock.release().catch(function () {}); lock = null; }
+    }
+    ['play', 'playing', 'pause', 'ended'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(sync, 0); }, true); });
+    document.addEventListener('visibilitychange', sync);
+    setInterval(sync, 5000);
+  })();
+  </script>
+  <!-- iPhone (Safari) : guide pour mettre l'appli sur l'écran d'accueil, en attendant l'App Store. -->
+  <style>
+    #ctv-ios{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;background:#fff;color:#0B1463;border-radius:18px;padding:16px 16px 14px;box-shadow:0 12px 40px rgba(0,0,0,.45);font:15px/1.45 system-ui,-apple-system,sans-serif;display:none}
+    #ctv-ios b{font-weight:700}
+    #ctv-ios h3{margin:0 28px 8px 0;font-size:17px}
+    #ctv-ios ol{margin:0;padding-left:22px}
+    #ctv-ios li{margin:4px 0}
+    #ctv-ios .x{position:absolute;top:8px;right:10px;border:0;background:#EEF1FF;color:#0B1463;width:30px;height:30px;border-radius:15px;font-size:18px;line-height:30px;padding:0;cursor:pointer}
+    #ctv-ios .arrow{position:absolute;left:50%;bottom:-34px;margin-left:-14px;font-size:28px;color:#F9CA22;animation:ctvb 1s ease-in-out infinite;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+    @keyframes ctvb{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+  </style>
+  <div id="ctv-ios" role="dialog" aria-label="Installer l'appli">
+    <button class="x" aria-label="Fermer">×</button>
+    <h3>📲 Mettez l'appli sur votre écran d'accueil</h3>
+    <ol>
+      <li>Touchez <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0A84FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-5px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> <b>Partager</b> en bas de l'écran<br><span style="color:#5A6390;font-size:13px">(iPhone récent : touchez d'abord <b>•••</b>)</span></li>
+      <li>Touchez <b>Sur l'écran d'accueil</b></li>
+      <li>Touchez <b>Ajouter</b> : c'est fini ✅</li>
+    </ol>
+    <div class="arrow">⬇</div>
+  </div>
+  <script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPod/i.test(ua);
+    var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    var inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|CriOS|FxiOS|EdgiOS|GSA\//i.test(ua);
+    if (!ios || standalone || inApp) return;
+    var force = /[?&]installer=1/.test(location.search);
+    var seen = 0;
+    try { seen = +(localStorage.getItem('ctv-ios-guide') || 0); } catch (e) {}
+    if (!force && seen >= 3) return;
+    try { localStorage.setItem('ctv-ios-guide', String(seen + 1)); } catch (e) {}
+    var box = document.getElementById('ctv-ios');
+    box.querySelector('.x').addEventListener('click', function () { box.style.display = 'none'; try { localStorage.setItem('ctv-ios-guide', '3'); } catch (e) {} });
+    setTimeout(function () { box.style.display = 'block'; }, force ? 1500 : 4000);
+  })();
+  </script>
 </body>
 </html>
