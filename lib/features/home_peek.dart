@@ -22,7 +22,7 @@ class PeekCarousel extends StatefulWidget {
 }
 
 class _PeekCarouselState extends State<PeekCarousel> {
-  late final PageController _ctrl = PageController(viewportFraction: .84, initialPage: widget.slides.length > 1 ? widget.slides.length * 500 : 0);
+  late final PageController _ctrl = PageController(viewportFraction: .84, keepPage: false, initialPage: widget.slides.length > 1 ? widget.slides.length * 500 : 0);
   Timer? _t;
   double _page = 0;
   DateTime _hold = DateTime.fromMillisecondsSinceEpoch(0);

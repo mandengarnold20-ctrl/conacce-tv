@@ -266,8 +266,10 @@ class HomeScreen extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    // La clé change quand la liste des bannières change : la bannière n° 1 de la régie repasse devant.
+    final heroKey = ValueKey(slides.map((s) => s.image ?? s.title).join('|'));
     Widget hero() => slides.isNotEmpty
-        ? (width < 760 ? PeekCarousel(slides: slides, interval: settings.bannerFx.interval) : BannerCarousel(slides: slides, fx: settings.bannerFx))
+        ? (width < 760 ? PeekCarousel(key: heroKey, slides: slides, interval: settings.bannerFx.interval) : BannerCarousel(key: heroKey, slides: slides, fx: settings.bannerFx))
         : featured.isLoading
             ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
             : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les bannières de l’accueil apparaîtront ici.'));
