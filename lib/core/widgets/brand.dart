@@ -10,8 +10,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
 /// Fond de l'appli : du noir sur lequel de grandes nappes de couleur floues
-/// glissent lentement de gauche à droite et se mélangent (bleu vif dominant,
-/// bleu nuit et une touche de lavande), le haut restant noir.
+/// glissent lentement de gauche à droite et se mélangent : le bleu domine,
+/// avec des touches de rouge, d'or, d'orange, de turquoise et de violet.
 class WaveBackground extends StatefulWidget {
   const WaveBackground({super.key, required this.child});
 
@@ -64,14 +64,22 @@ class _GlowPainter extends CustomPainter {
   static const _black = Color(0xFF01030C);
 
   static const _blobs = <_Blob>[
-    // Bleu vif dominant (bas gauche), qui glisse lentement d'un côté à l'autre.
-    _Blob(.10, .92, .40, .08, 1, 2, 0.0, .70, Color(0xF01238FF)),
-    // Bleu roi à droite.
-    _Blob(.90, .70, .35, .15, 1, 1, 2.1, .55, Color(0xB30B24D8)),
-    // Bleu nuit au milieu, qui fond dans le noir du haut.
-    _Blob(.50, .25, .50, .10, 2, 1, 4.0, .50, Color(0x80061396)),
-    // Lueur lavande, tout en bas à gauche, qui accroche la lumière.
-    _Blob(.02, 1.0, .25, .05, 2, 3, 1.3, .30, Color(0xB38A9AFF)),
+    // Bleu dominant au centre (comme le vert de la vidéo de référence).
+    _Blob(.45, .55, .30, .10, 1, 1, 0.0, .80, Color(0xF51034F0)),
+    // Bleu roi en haut à droite.
+    _Blob(.70, .30, .35, .12, 1, 2, 2.0, .55, Color(0xE0081CB0)),
+    // Bleu vif en bas.
+    _Blob(.25, .85, .30, .08, 2, 1, 4.2, .55, Color(0xE01A4CFF)),
+    // Rouge sur le bord gauche.
+    _Blob(-.02, .45, .08, .20, 1, 1, 1.0, .32, Color(0xE6C0122E)),
+    // Or en haut à droite.
+    _Blob(.98, .08, .10, .08, 1, 2, 3.0, .34, Color(0xE6E0A81C)),
+    // Orange sur le bord droit.
+    _Blob(1.02, .55, .08, .15, 1, 1, 5.0, .28, Color(0xD0D25A18)),
+    // Turquoise en bas à droite.
+    _Blob(.85, .90, .20, .06, 2, 1, 2.6, .32, Color(0xD0109AB8)),
+    // Violet en haut à gauche.
+    _Blob(.10, .10, .15, .06, 1, 1, 0.7, .30, Color(0xB06A2CD8)),
   ];
 
   @override
@@ -81,7 +89,7 @@ class _GlowPainter extends CustomPainter {
     final a = v * 2 * math.pi;
     canvas.drawRect(rect, Paint()..color = _black);
     // Nappes étirées en largeur (effet de filé horizontal, comme une caméra qui glisse).
-    const squash = .55;
+    const squash = .45;
     canvas.save();
     canvas.scale(1, squash);
     final hh = h / squash;
@@ -112,7 +120,7 @@ class _GlowPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0x99000000), Color(0x00000000), Color(0x33000000)],
+          colors: [Color(0x59000000), Color(0x00000000), Color(0x00000000)],
           stops: [0, .5, 1],
         ).createShader(rect),
     );
