@@ -59,14 +59,15 @@ class _GlowPainter extends CustomPainter {
     final w = size.width, h = size.height;
     final rect = Offset.zero & size;
     final a = v * 2 * math.pi;
-    final s = math.sin(a), c = math.cos(a);
+    final s = math.sin(a);
     final mx = math.max(w, h), mn = math.min(w, h);
 
     // Fond presque noir.
     canvas.drawRect(rect, Paint()..color = const Color(0xFF0E1014));
 
-    // Grande lumière bleu électrique en bas à gauche (bouge doucement).
-    final p1 = Offset(w * (-.05 + .06 * s), h * (1.02 + .03 * c));
+    // Les deux lumières bleu électrique se baladent lentement sur tout l'écran.
+    final q = math.sin(2 * a + math.pi / 2);
+    final p1 = Offset(w * (.5 - .55 * s), h * (.5 + .55 * q));
     canvas.drawRect(
       rect,
       Paint()
@@ -77,8 +78,7 @@ class _GlowPainter extends CustomPainter {
           const [0, .25, .6, 1],
         ),
     );
-    // Lumière bleue en haut à droite.
-    final p2 = Offset(w * (1.05 - .05 * c), h * (-.04 + .03 * s));
+    final p2 = Offset(w * (.5 + .55 * s), h * (.5 - .55 * q));
     canvas.drawRect(
       rect,
       Paint()
@@ -115,22 +115,6 @@ class _GlowPainter extends CustomPainter {
     for (double y = h; y > h * .4; y -= cell) {
       canvas.drawLine(Offset(w * .3, y), Offset(w, y), grid);
     }
-
-    // Petite lueur claire qui se balade sur toute la surface.
-    final gx = w * (.5 + .40 * s);
-    final gy = h * (.5 + .40 * math.sin(2 * a + math.pi / 2));
-    final r = mn * .4;
-    canvas.drawCircle(
-      Offset(gx, gy),
-      r,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(gx, gy),
-          r,
-          const [Color(0x335AA0FF), Color(0x14458CFF), Color(0x00458CFF)],
-          const [0, .4, 1],
-        ),
-    );
   }
 
   @override
