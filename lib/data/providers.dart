@@ -229,8 +229,9 @@ final bannersProvider = FutureProvider<List<HomeBanner>>((ref) async {
       .eq('is_active', true)
       .or('starts_at.is.null,starts_at.lte.$now')
       .or('ends_at.is.null,ends_at.gte.$now')
-      .order('sort_order')
-      .order('created_at');
+      // Ordre de la régie : n° 1 d'abord (par défaut Supabase trie à l'envers).
+      .order('sort_order', ascending: true)
+      .order('created_at', ascending: true);
   return rows.map(HomeBanner.fromMap).toList();
 });
 
