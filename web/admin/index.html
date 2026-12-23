@@ -2405,7 +2405,7 @@ async function showBanners() {
         const url = await upload('images', file, () => {}); const { error } = await sb.from('home_banners').update({ wide_url: url }).eq('id', x.id); if (error) throw error;
         toast('Version large ajoutée : elle s’affiche sur ordinateur et TV.'); show('banners'); } catch (e) { toast(friendly(e), true); }
     }) }, x.wide_url ? 'Changer la version large' : '+ Version large 1800 × 500');
-    const card = h('div', { class: 'bn-card', draggable: 'true', 'data-id': x.id, title: 'Attrapez la bannière et déplacez-la pour changer son ordre de passage' },
+    const card = h('div', { class: 'bn-card', draggable: 'true', 'data-id': x.id, style: 'cursor:grab', title: 'Attrapez la bannière et déplacez-la pour changer son ordre de passage' },
       img,
       TV ? null : seg(BN_SIDES, side, k => setSide(k)),
       h('div', { class: 'bn-meta' },
@@ -2429,10 +2429,13 @@ async function showBanners() {
       e.preventDefault(); if (!drag || drag === card) return;
       const r = card.getBoundingClientRect(); const after = (e.clientX - r.left) > r.width / 2;
       grid.insertBefore(drag, after ? card.nextSibling : card);
+      // Les numéros suivent pendant qu'on déplace : ils donnent l'ordre de passage dans l'appli.
+      [...grid.children].forEach((c, k) => { const n = c.querySelector('.bn-n'); if (n) n.textContent = String(k + 1); });
     });
     grid.append(card);
   });
   main.append(tabs, fx, h('div', { class: 'bn-add' }, add, progress),
+    B.length > 1 ? h('p', { class: 'muted', style: 'margin:4px 0 12px;font-size:13px' }, 'Pour changer l’ordre : attrapez une bannière avec la souris et déposez-la à sa nouvelle place (ou utilisez ← →). Les numéros 1, 2, 3… donnent l’ordre de passage dans l’appli.') : null,
     B.length ? grid : h('div', { class: 'empty' }, TV ? 'Aucune annonce. Ajoutez vos visuels en 1600 × 900 : ils défileront sur la page TV de l’appli.' : 'Aucune bannière. Ajoutez vos visuels en 1600 × 900 : ils s’afficheront en haut de l’accueil de l’appli.'));
 }
 

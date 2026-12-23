@@ -229,7 +229,8 @@ final bannersProvider = FutureProvider<List<HomeBanner>>((ref) async {
       .eq('is_active', true)
       .or('starts_at.is.null,starts_at.lte.$now')
       .or('ends_at.is.null,ends_at.gte.$now')
-      .order('sort_order');
+      .order('sort_order')
+      .order('created_at');
   return rows.map(HomeBanner.fromMap).toList();
 });
 
