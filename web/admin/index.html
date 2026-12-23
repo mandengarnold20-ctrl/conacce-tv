@@ -4711,7 +4711,7 @@ async function showRegie() {
       .lb-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; }
       .lb-fn { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     `));
-    let q = '', kind = 'all', src = 'all', state = 'all';
+    let q = '', kind = 'all', src = 'all', state = 'all', mode = 'tv', S = null;
     const day = s => s ? new Date(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '?';
     const ago = s => { const n = Math.max(0, Math.floor((Date.now() - Date.parse(s)) / 864e5)); return n === 0 ? 'moins d’un jour' : n === 1 ? '1 jour' : n + ' jours'; };
     // Le programme qui passe en ce moment à l'antenne (celui que voient les spectateurs).
@@ -4727,7 +4727,10 @@ async function showRegie() {
       return x ? `https://videodelivery.net/${x[1]}/thumbnails/thumbnail.jpg?height=270&time=20s` : null;
     };
     // Une carte par vidéo : celles en diffusion d'abord, puis celles retirées (gardées avec leurs réglages).
-    const all = () => {
+    const all = () => mode === 'app'
+      ? (S || []).map(r => ({ app: true, on: r.is_published !== false, p: { ...r, __app: true, kind: r.section, source: ytId(r.video_url) || isFb(r.video_url) ? 'youtube' : 'file' } }))
+      : allTv();
+    const allTv = () => {
       const seen = new Map();
       for (const p of R.programs.filter(x => !x.chart_id && !x.special_day_id)) if (!seen.has(p.video_url)) seen.set(p.video_url, { p, on: true });
       for (const p of (R.library || []).filter(x => !x.chart_id && !x.special_day_id)) if (!seen.has(p.video_url)) seen.set(p.video_url, { p, on: false });
@@ -4736,6 +4739,7 @@ async function showRegie() {
 
     // Héberger : le fichier HD part sur Cloudflare, puis remplace le lien YouTube partout (mêmes réglages).
     async function hostOne(f, p, say) {
+      if (p.__app) return hostApp(f, p, say);
       const { url, duration: d } = await hostFile(f, p.duration, say);
       const upd = { source: 'file', video_url: url };
       if (d && Math.abs(d - (p.duration || 0)) > 3) upd.duration = d;
@@ -4755,6 +4759,7 @@ async function showRegie() {
       };
       await Promise.all([worker(), worker()]);
       if (ok) toast(`${ok} vidéo${ok > 1 ? 's' : ''} hébergée${ok > 1 ? 's' : ''} chez vous, en HD.`);
+      if (S) await loadS();
       await reload(); draw();
     }
     const pick = pickVideoFiles;
@@ -4792,7 +4797,45 @@ async function showRegie() {
       document.body.append(box);
     }
 
-    function card({ p, on }) {
+    // Vidéos de l'appli (Contenus › Vidéos, Musique, Audio) : même Bibliothèque, mêmes marques, même hébergement HD.
+    const SECT = { cultes: 'Culte', conacce: 'Conacce', ccc: 'CCC', ciu: 'CIU', kanodi: 'Kanodi', cca: 'CCA', louange: 'Louange', adoration: 'Adoration', audio: 'Audio' };
+    async function loadS() {
+      const { data, error } = await sb.from('sermons').select('id,title,video_url,thumbnail_url,section,duration,created_at,is_published,speaker').order('created_at', { ascending: false });
+      if (error) toast(friendly(error), true);
+      S = (data || []).filter(r => r.video_url);
+    }
+    async function hostApp(f, p, say) {
+      const { url, duration } = await hostFile(f, p.duration, say);
+      const upd = { video_url: url };
+      if (!p.thumbnail_url) { const id = ytId(p.video_url); if (id) upd.thumbnail_url = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; }
+      if (!p.duration && duration) upd.duration = Math.round(duration);
+      const { error } = await sb.from('sermons').update(upd).eq('id', p.id);
+      if (error) throw new Error(friendly(error));
+    }
+    function appCard(p) {
+      const yt = p.source === 'youtube';
+      const id = ytId(p.video_url);
+      const img = p.thumbnail_url || (id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : thumb(p));
+      const th = h('div', { class: 'lb-th' },
+        h('span', { class: 'k' }, (SECT[p.section] || 'Vidéo').toUpperCase()),
+        h('span', { class: 's ' + (yt ? 'yt' : 'ok') }, yt ? (isFb(p.video_url) ? 'FACEBOOK' : 'YOUTUBE') + ' · PAS ENCORE SUR LA PLATEFORME' : 'HÉBERGÉE'),
+        p.duration ? h('span', { class: 'd' }, fmtHms(p.duration)) : null);
+      if (img) th.style.backgroundImage = `url("${img}")`;
+      const hidden = p.is_published === false;
+      return h('div', { class: 'lb-card' + (hidden ? ' off' : '') }, th,
+        h('div', { class: 'lb-body' },
+          h('span', { class: 'lb-chip ' + (hidden ? 'off' : 'on') }, hidden ? 'Brouillon (pas visible)' : 'Visible dans l’appli'),
+          h('div', { class: 'lb-per' }, 'Ajoutée le ' + day(p.created_at)),
+          h('div', { class: 'lb-t' }, p.title),
+          p.speaker ? h('div', { class: 'lb-a' }, p.speaker) : null,
+          h('div', { class: 'lb-btns' },
+            yt ? h('button', { class: 'btn small primary', title: 'Choisir le fichier HD de cette vidéo dans le téléphone ou l’ordinateur', onclick: () => pick(false, fs => runHost([{ f: fs[0], p }])) }, 'Héberger le fichier HD')
+              : h('span', { class: 'lb-per' }, 'Déjà chez vous, en HD'))));
+    }
+
+    function card(x) {
+      if (x.app) return appCard(x.p);
+      const { p, on } = x;
       const yt = p.source === 'youtube';
       const img = thumb(p);
       const air = airUrl() === p.video_url;
@@ -4854,12 +4897,24 @@ async function showRegie() {
       if (!shown.length) grid.append(h('div', { class: 'rg-small' }, q ? 'Aucun résultat.' : 'Aucune vidéo ici.'));
       for (const x of shown) grid.append(card(x));
     }
+    // Deux bibliothèques : la chaîne TV, et les vidéos de l'appli (onglets Vidéos, pages CCC, CIU…, Musique, Audio).
+    const tvTab = h('button', { class: 'on', onclick: () => setMode('tv') }, 'Chaîne TV');
+    const appTab = h('button', { onclick: () => setMode('app') }, 'Vidéos de l’appli');
+    const modeBar = h('div', { class: 'bn-tabs', style: 'margin-top:16px' }, tvTab, appTab);
+    async function setMode(md) {
+      mode = md; tvTab.className = md === 'tv' ? 'on' : ''; appTab.className = md === 'app' ? 'on' : '';
+      kind = 'all'; state = 'all'; kindSel.value = 'all'; stSel.value = 'all';
+      kindSel.style.display = stSel.style.display = md === 'app' ? 'none' : '';
+      if (md === 'app' && !S) { grid.textContent = 'Chargement des vidéos de l’appli…'; await loadS(); }
+      draw();
+    }
     const m = h('div', { class: 'lb-full' },
       h('div', { class: 'lb-head' },
         h('div', { style: 'flex:1;min-width:240px' }, h('h2', {}, 'Bibliothèque'), count),
         h('button', { class: 'btn', title: 'Choisir plusieurs fichiers HD : chacun remplace la vidéo YouTube du même titre', onclick: () => pick(true, review) }, 'Héberger mes fichiers en une fois'),
         h('button', { class: 'btn primary', onclick: () => { m.remove(); pickFiles('loop'); } }, '+ Importer des vidéos'),
         h('button', { class: 'btn ghost', onclick: () => m.remove() }, 'Fermer ✕')),
+      modeBar,
       h('div', { class: 'lb-tools' }, search, kindSel, srcSel, stSel),
       jobsBox, grid);
     document.body.append(m); draw(); search.focus();
