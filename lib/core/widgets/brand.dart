@@ -9,9 +9,11 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Fond de l'appli : du noir sur lequel de grandes nappes de couleur floues
-/// glissent lentement de gauche à droite et se mélangent : le bleu domine,
-/// avec des touches de rouge, d'or, d'orange, de turquoise et de violet.
+/// Fond de l'appli, façon « fumée de couleurs » : une grande plaque de taches
+/// colorées très floues (bleu dominant, vert foncé, or, orange, turquoise) qui dérive,
+/// tourne et respire lentement sur un bleu nuit, avec un voile de lumière qui passe.
+/// La plaque est calculée une seule fois (image floue), puis seulement déplacée :
+/// l'animation reste fluide même sur un petit téléphone.
 class WaveBackground extends StatefulWidget {
   const WaveBackground({super.key, required this.child});
 
@@ -21,13 +23,33 @@ class WaveBackground extends StatefulWidget {
   State<WaveBackground> createState() => _WaveBackgroundState();
 }
 
-class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProviderStateMixin {
-  // Un cycle complet en 24 s, en boucle sans à-coup.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
+class _WaveBackgroundState extends State<WaveBackground> with TickerProviderStateMixin {
+  // Dérive : 22 s dans un sens puis dans l'autre. Voile : un passage toutes les 16 s.
+  late final AnimationController _fuse = AnimationController(vsync: this, duration: const Duration(seconds: 22))..repeat(reverse: true);
+  late final AnimationController _smoke = AnimationController(vsync: this, duration: const Duration(seconds: 16))..repeat();
+  ui.Image? _img;
+  Size? _for;
+
+  void _ensure(Size s) {
+    if (s.isEmpty || _for == s) return;
+    _for = s;
+    _Aurora.render(s).then((im) {
+      if (!mounted || _for != s) {
+        im.dispose();
+        return;
+      }
+      setState(() {
+        _img?.dispose();
+        _img = im;
+      });
+    }).catchError((_) {});
+  }
 
   @override
   void dispose() {
-    _c.dispose();
+    _fuse.dispose();
+    _smoke.dispose();
+    _img?.dispose();
     super.dispose();
   }
 
@@ -36,98 +58,161 @@ class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProvid
     return Stack(
       fit: StackFit.expand,
       children: [
-        RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) => CustomPaint(painter: _GlowPainter(_c.value)),
-          ),
-        ),
+        LayoutBuilder(builder: (context, c) {
+          final m = MediaQuery.sizeOf(context);
+          final s = Size(c.hasBoundedWidth ? c.maxWidth : m.width, c.hasBoundedHeight ? c.maxHeight : m.height);
+          _ensure(Size(s.width.roundToDouble(), s.height.roundToDouble()));
+          return RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_fuse, _smoke]),
+              builder: (context, _) => CustomPaint(size: s, painter: _AuroraPainter(_img, _fuse.value, _smoke.value)),
+            ),
+          );
+        }),
         widget.child,
       ],
     );
   }
 }
 
-/// Une nappe de couleur : position de départ, amplitude du glissement, taille, couleur.
-class _Blob {
-  const _Blob(this.x, this.y, this.dx, this.dy, this.fx, this.fy, this.phase, this.r, this.color);
-  final double x, y, dx, dy, r, phase;
-  final int fx, fy; // fréquences entières : la boucle se referme sans saut
+/// Une tache de couleur : centre et rayons (en part de la plaque), couleur.
+class _Spot {
+  const _Spot(this.x, this.y, this.rw, this.rh, this.color);
+  final double x, y, rw, rh;
   final Color color;
 }
 
-class _GlowPainter extends CustomPainter {
-  _GlowPainter(this.v);
+class _Aurora {
+  // La plaque déborde de 25 % de chaque côté de l'écran (comme « inset: -25% »).
+  static const over = 1.5;
+  static const _res = .5; // calculée en demi-résolution : elle est floue de toute façon
+  static const _k = 1.9; // taches agrandies pour un écran de téléphone en hauteur
 
-  final double v;
-
-  static const _black = Color(0xFF01030C);
-
-  static const _blobs = <_Blob>[
-    // Bleu dominant au centre (comme le vert de la vidéo de référence).
-    _Blob(.45, .55, .30, .10, 1, 1, 0.0, .80, Color(0xF51034F0)),
-    // Bleu roi en haut à droite.
-    _Blob(.70, .30, .35, .12, 1, 2, 2.0, .55, Color(0xE0081CB0)),
-    // Bleu vif en bas.
-    _Blob(.25, .85, .30, .08, 2, 1, 4.2, .55, Color(0xE01A4CFF)),
-    // Rouge sur le bord gauche.
-    _Blob(-.02, .45, .08, .20, 1, 1, 1.0, .32, Color(0xE6C0122E)),
-    // Or en haut à droite.
-    _Blob(.98, .08, .10, .08, 1, 2, 3.0, .34, Color(0xE6E0A81C)),
-    // Orange sur le bord droit.
-    _Blob(1.02, .55, .08, .15, 1, 1, 5.0, .28, Color(0xD0D25A18)),
-    // Turquoise en bas à droite.
-    _Blob(.85, .90, .20, .06, 2, 1, 2.6, .32, Color(0xD0109AB8)),
-    // Violet en haut à gauche.
-    _Blob(.10, .10, .15, .06, 1, 1, 0.7, .30, Color(0xB06A2CD8)),
+  // Du haut vers le bas de la pile : la première est dessinée par-dessus les autres.
+  static const _spots = <_Spot>[
+    _Spot(.70, .12, .14, .18, Color(0xF2FCCD1E)), // or
+    _Spot(.82, .22, .24, .30, Color(0xF2F58C14)), // orange
+    _Spot(.14, .24, .26, .34, Color(0xF20F6E3C)), // vert foncé (à la place du rouge)
+    _Spot(.42, .40, .30, .38, Color(0xEB1946EB)), // bleu vif (dominant)
+    _Spot(.76, .66, .30, .36, Color(0xD91EB4CD)), // turquoise
+    _Spot(.22, .72, .28, .34, Color(0xE00C28BE)), // bleu profond (dominant)
+    _Spot(.50, .92, .44, .50, Color(0xD9061046)), // bleu nuit
   ];
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final rect = Offset.zero & size;
-    final a = v * 2 * math.pi;
-    canvas.drawRect(rect, Paint()..color = _black);
-    // Nappes étirées en largeur (effet de filé horizontal, comme une caméra qui glisse).
-    const squash = .45;
-    canvas.save();
-    canvas.scale(1, squash);
-    final hh = h / squash;
-    final big = math.max(w, h);
-    for (final b in _blobs) {
-      final c = Offset(
-        w * (b.x + b.dx * math.sin(a * b.fx + b.phase)),
-        hh * (b.y + b.dy * math.cos(a * b.fy + b.phase)),
+  static Future<ui.Image> render(Size s) async {
+    final w = math.max(8, (s.width * over * _res).ceil());
+    final h = math.max(8, (s.height * over * _res).ceil());
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    final r = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+    c.saveLayer(r, Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: 30 * _res, sigmaY: 30 * _res, tileMode: TileMode.decal));
+    for (final p in _spots.reversed) {
+      c.save();
+      c.translate(p.x * w, p.y * h);
+      c.scale(_k * p.rw * w, _k * .75 * p.rh * h);
+      c.drawCircle(
+        Offset.zero,
+        1,
+        Paint()..shader = ui.Gradient.radial(Offset.zero, 1, [p.color, p.color.withAlpha(0)], [0, .7]),
       );
-      final r = big * b.r;
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..shader = ui.Gradient.radial(
-            c,
-            r,
-            [b.color, b.color.withValues(alpha: b.color.a * .55), b.color.withAlpha(0)],
-            [0, .45, 1],
-          ),
-      );
+      c.restore();
     }
-    canvas.restore();
-    // Un voile noir en haut, pour que le texte reste bien lisible.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x59000000), Color(0x00000000), Color(0x00000000)],
-          stops: [0, .5, 1],
-        ).createShader(rect),
-    );
+    c.restore();
+    final pic = rec.endRecording();
+    final img = await pic.toImage(w, h);
+    pic.dispose();
+    return img;
+  }
+}
+
+class _AuroraPainter extends CustomPainter {
+  _AuroraPainter(this.img, this.f, this.sm);
+
+  final ui.Image? img;
+  final double f, sm;
+
+  static const _base = Color(0xFF03081E);
+
+  // Couleurs un peu plus vives (comme « saturate(1.35) »).
+  static final _sat = ColorFilter.matrix(_saturate(1.35));
+  static List<double> _saturate(double s) {
+    const r = .213, g = .715, b = .072;
+    final i = 1 - s;
+    return [r * i + s, g * i, b * i, 0, 0, r * i, g * i + s, b * i, 0, 0, r * i, g * i, b * i + s, 0, 0, 0, 0, 0, 1, 0];
+  }
+
+  // Dérive de la plaque : décalage (part de la plaque), rotation (degrés), zoom.
+  static const _keys = <List<double>>[
+    [0, 0, 0, 0, 1],
+    [.33, .06, -.04, 8, 1.08],
+    [.66, -.05, .05, -6, 1.04],
+    [1, .04, .03, 12, 1.12],
+  ];
+
+  static List<double> _at(double t) {
+    for (var i = 0; i < _keys.length - 1; i++) {
+      final a = _keys[i], b = _keys[i + 1];
+      if (t <= b[0] || i == _keys.length - 2) {
+        final u = Curves.easeInOut.transform(((t - a[0]) / (b[0] - a[0])).clamp(0.0, 1.0));
+        return [for (var j = 1; j < 5; j++) a[j] + (b[j] - a[j]) * u];
+      }
+    }
+    return const [0, 0, 0, 1];
   }
 
   @override
-  bool shouldRepaint(_GlowPainter old) => old.v != v;
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = _base);
+    final im = img;
+    if (im == null) return;
+    final bw = size.width * _Aurora.over, bh = size.height * _Aurora.over;
+    final k = _at(f);
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.translate(size.width / 2 + k[0] * bw, size.height / 2 + k[1] * bh);
+    canvas.rotate(k[2] * math.pi / 180);
+    canvas.scale(k[3]);
+    canvas.drawImageRect(
+      im,
+      Rect.fromLTWH(0, 0, im.width.toDouble(), im.height.toDouble()),
+      Rect.fromCenter(center: Offset.zero, width: bw, height: bh),
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..colorFilter = _sat,
+    );
+    canvas.restore();
+
+    // Voile de lumière qui apparaît, monte en biais et s'efface (comme une fumée claire).
+    final o = sm < .3 ? sm / .3 * .3 : (sm < .6 ? .3 - (sm - .3) / .3 * .1 : .2 * (1 - (sm - .6) / .4));
+    if (o > .01) {
+      final u = Curves.easeInOut.transform(sm);
+      final sw = size.width * 1.6, sh = size.height * 1.6;
+      final cx = size.width / 2 + sw * (-.04 + .10 * u), cy = size.height / 2 + sh * (.06 - .14 * u);
+      final sc = 1 + .25 * u;
+      canvas.save();
+      canvas.clipRect(rect);
+      for (final m in const [[-.18, -.10, .30, .12], [.16, .08, .26, .10], [.0, -.28, .22, .08]]) {
+        final c = Offset(cx + m[0] * sw * sc, cy + m[1] * sh * sc);
+        final rx = m[2] * sw * sc, ry = m[3] * sh * sc;
+        canvas.save();
+        canvas.translate(c.dx, c.dy);
+        canvas.scale(rx, ry);
+        canvas.drawCircle(
+          Offset.zero,
+          1,
+          Paint()
+            ..blendMode = BlendMode.screen
+            ..shader = ui.Gradient.radial(Offset.zero, 1, [Colors.white.withValues(alpha: o * .5), Colors.white.withValues(alpha: 0)], [0, 1]),
+        );
+        canvas.restore();
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AuroraPainter old) => old.f != f || old.sm != sm || old.img != img;
 }
 
 /// Logo Conacce TV traversé par un reflet de lumière toutes les quelques secondes.
