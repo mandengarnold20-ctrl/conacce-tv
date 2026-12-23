@@ -69,18 +69,31 @@ class _GlowPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF3526D8), Color(0xFF2818B8), Color(0xFF1A0E8A)],
+          colors: [Color(0xFF2A16AE), Color(0xFF220A7E), Color(0xFF140A50)],
           stops: [0, .55, 1],
         ).createShader(rect),
     );
-    // Lueur des projecteurs, en haut.
+    // Lueur des projecteurs, très douce, en haut.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = ui.Gradient.radial(
-          Offset(w * (.25 + .05 * s), -h * .05),
-          math.max(w, h) * .75,
-          const [Color(0x386C7CFF), Color(0x006C7CFF)],
+          Offset(w * .5, -h * .08),
+          math.max(w, h) * .6,
+          const [Color(0x1F4A5CFF), Color(0x004A5CFF)],
+        ),
+    );
+    // Lueur douce qui se balade lentement sur toute la surface.
+    final gx = w * (.5 + .42 * s);
+    final gy = h * (.5 + .40 * math.sin(2 * a + math.pi / 2));
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          Offset(gx, gy),
+          m * .85,
+          const [Color(0x2E4F63FF), Color(0x124F63FF), Color(0x004F63FF)],
+          const [0, .45, 1],
         ),
     );
 
@@ -112,8 +125,8 @@ class _GlowPainter extends CustomPainter {
     }
 
     final rw = m * .22;
-    ribbon(arch, rw, const [Color(0xB37D60FF), Color(0x996649FF), Color(0x40452BE0)], .58, 1.05);
-    ribbon(wave, rw * .85, const [Color(0x998A6EFF), Color(0x807052FF), Color(0x334A30E0)], .72, 1.05);
+    ribbon(arch, rw, const [Color(0xA04A1CD8), Color(0x803A14B0), Color(0x30280C90)], .58, 1.05);
+    ribbon(wave, rw * .85, const [Color(0x80451ACC), Color(0x6634129E), Color(0x26200A80)], .72, 1.05);
 
     // Reflet clair qui glisse le long des rubans.
     final sheen = Paint()
@@ -125,7 +138,7 @@ class _GlowPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
-        colors: const [Color(0x00FFFFFF), Color(0x4DD8D0FF), Color(0x00FFFFFF)],
+        colors: const [Color(0x00FFFFFF), Color(0x1FB8B0FF), Color(0x00FFFFFF)],
         stops: [(v * 1.6 - .5).clamp(0.0, 1.0), (v * 1.6 - .3).clamp(0.0, 1.0), (v * 1.6 - .1).clamp(0.0, 1.0)],
       ).createShader(rect);
     canvas.drawPath(arch, sheen);
