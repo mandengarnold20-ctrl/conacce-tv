@@ -10,9 +10,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Fond de l'appli : du noir profond, et une grande lumière bleue (au cœur presque
-/// blanc-lavande) qui se balade lentement sur toute la surface. Là où elle passe,
-/// le noir s'illumine de bleu ; ailleurs il reste nuit.
+/// Fond de l'appli, façon grande affiche : un indigo profond et lumineux, et en bas
+/// à droite deux larges rubans violets translucides (une arche et une vague) qui se
+/// croisent ; ils ondulent très lentement et un reflet clair glisse dessus.
 class WaveBackground extends StatefulWidget {
   const WaveBackground({super.key, required this.child});
 
@@ -23,8 +23,8 @@ class WaveBackground extends StatefulWidget {
 }
 
 class _WaveBackgroundState extends State<WaveBackground> with SingleTickerProviderStateMixin {
-  // Une promenade complète en 48 s, en boucle sans à-coup.
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 48))..repeat();
+  // Un cycle complet en 30 s, en boucle sans à-coup.
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 30))..repeat();
 
   @override
   void dispose() {
@@ -54,43 +54,82 @@ class _GlowPainter extends CustomPainter {
 
   final double v;
 
-  static const _black = Color(0xFF000006);
-
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final rect = Offset.zero & size;
     final a = v * 2 * math.pi;
-    canvas.drawRect(rect, Paint()..color = _black);
-    // Trajet de la lumière : une boucle douce (Lissajous) qui passe par les quatre coins.
-    final c = Offset(
-      w * (.5 + .62 * math.sin(a + 3.9) * (.85 + .15 * math.cos(2 * a))),
-      h * (.5 + .58 * math.sin(2 * a + .6) * .5 + .32 * math.cos(a + 3.9)),
+    final s = math.sin(a), c = math.cos(a);
+    final m = math.min(w, h);
+
+    // Fond indigo : plus clair en haut à gauche, plus profond en bas à droite.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3526D8), Color(0xFF2818B8), Color(0xFF1A0E8A)],
+          stops: [0, .55, 1],
+        ).createShader(rect),
     );
-    final big = math.max(w, h);
-    // Halo bleu large.
+    // Lueur des projecteurs, en haut.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = ui.Gradient.radial(
-          c,
-          big * .78,
-          const [Color(0xB80A22D6), Color(0x8C0818B0), Color(0x4D051080), Color(0x1403083E), Color(0x00000006)],
-          const [0, .16, .36, .62, 1],
+          Offset(w * (.25 + .05 * s), -h * .05),
+          math.max(w, h) * .75,
+          const [Color(0x386C7CFF), Color(0x006C7CFF)],
         ),
     );
-    // Cœur clair (lavande presque blanche), plus petit, qui donne l'éclat.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..blendMode = BlendMode.screen
-        ..shader = ui.Gradient.radial(
-          c,
-          big * .26,
-          const [Color(0x386E7CFF), Color(0x1A3A4CE0), Color(0x002030FF)],
-          const [0, .45, 1],
-        ),
-    );
+
+    // Ruban 1 : une arche (comme un « n ») en bas à droite.
+    final arch = Path()
+      ..moveTo(w * (.50 + .012 * s), h * 1.1)
+      ..cubicTo(w * (.48 + .012 * s), h * (.82 + .01 * c), w * (.56 + .01 * c), h * (.60 + .014 * s), w * (.73 + .01 * c), h * (.60 + .014 * s))
+      ..cubicTo(w * (.91 + .01 * s), h * (.60 + .014 * s), w * (.99 + .012 * c), h * (.80 + .01 * s), w * (.97 + .012 * c), h * 1.1);
+    // Ruban 2 : une vague qui monte vers la droite et passe dans l'arche.
+    final wave = Path()
+      ..moveTo(w * (.30 + .02 * c), h * 1.08)
+      ..cubicTo(w * (.50 + .015 * s), h * (.90 + .012 * c), w * (.76 + .015 * c), h * (.84 + .015 * s), w * 1.12, h * (.74 + .015 * c));
+
+    void ribbon(Path p, double width, List<Color> colors, double top, double bottom) {
+      final shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: colors,
+      ).createShader(Rect.fromLTRB(0, h * top, w, h * bottom));
+      canvas.drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round
+          ..shader = shader
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+      );
+    }
+
+    final rw = m * .22;
+    ribbon(arch, rw, const [Color(0xB37D60FF), Color(0x996649FF), Color(0x40452BE0)], .58, 1.05);
+    ribbon(wave, rw * .85, const [Color(0x998A6EFF), Color(0x807052FF), Color(0x334A30E0)], .72, 1.05);
+
+    // Reflet clair qui glisse le long des rubans.
+    final sheen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = rw * .28
+      ..strokeCap = StrokeCap.round
+      ..blendMode = BlendMode.screen
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, rw * .12)
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: const [Color(0x00FFFFFF), Color(0x4DD8D0FF), Color(0x00FFFFFF)],
+        stops: [(v * 1.6 - .5).clamp(0.0, 1.0), (v * 1.6 - .3).clamp(0.0, 1.0), (v * 1.6 - .1).clamp(0.0, 1.0)],
+      ).createShader(rect);
+    canvas.drawPath(arch, sheen);
+    canvas.drawPath(wave, sheen);
   }
 
   @override
