@@ -57,7 +57,7 @@ class RadioScreen extends ConsumerWidget {
           shaderCallback: (rect) => const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0x00000000), Color(0x40000000), Color(0x40000000), Color(0x00000000)],
+            colors: [Color(0x00000000), Color(0x24000000), Color(0x24000000), Color(0x00000000)],
             stops: [0, .3, .65, 1],
           ).createShader(rect),
           child: const _StudioSlides(),
