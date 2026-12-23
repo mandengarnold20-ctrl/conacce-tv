@@ -74,9 +74,9 @@ class _GlowPainter extends CustomPainter {
       Paint()
         ..shader = ui.Gradient.radial(
           c,
-          big * 1.0,
-          const [Color(0xFF0F2CFF), Color(0xD90A1FD8), Color(0x80061496), Color(0x2903094A), Color(0x00000006)],
-          const [0, .18, .42, .7, 1],
+          big * .78,
+          const [Color(0xFF0F2CFF), Color(0xD90A1FD8), Color(0x73061496), Color(0x1F03094A), Color(0x00000006)],
+          const [0, .16, .36, .62, 1],
         ),
     );
     // Cœur clair (lavande presque blanche), plus petit, qui donne l'éclat.
@@ -86,8 +86,8 @@ class _GlowPainter extends CustomPainter {
         ..blendMode = BlendMode.screen
         ..shader = ui.Gradient.radial(
           c,
-          big * .32,
-          const [Color(0xCCB4BEFF), Color(0x665A6CFF), Color(0x002030FF)],
+          big * .26,
+          const [Color(0xB3B4BEFF), Color(0x595A6CFF), Color(0x002030FF)],
           const [0, .45, 1],
         ),
     );
@@ -393,7 +393,7 @@ class SunButton extends StatelessWidget {
 
 /// Titre de section avec lien « Tout voir ».
 /// Titre « lumineux » : le premier mot fin et bleu lavande, la suite en gras
-/// presque blanc, le tout teinté d'un léger dégradé lavande.
+/// lavande très clair (comme les titres « Stop Guessing. Start Enforcing. »).
 class GlowText extends StatelessWidget {
   const GlowText(this.text, {super.key, this.size = 22, this.maxLines, this.textAlign});
 
@@ -405,16 +405,13 @@ class GlowText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final words = text.trim().split(RegExp(r'\s+'));
-    final light = GoogleFonts.urbanist(fontSize: size, fontWeight: FontWeight.w500, color: const Color(0xFF8E96F4), height: 1.15, letterSpacing: -.2);
-    final bold = light.copyWith(fontWeight: FontWeight.w800, color: Colors.white);
+    const shade = [Shadow(color: Color(0x99000010), blurRadius: 10)];
+    final light = GoogleFonts.urbanist(fontSize: size, fontWeight: FontWeight.w500, color: const Color(0xFFA4ABFF), height: 1.15, letterSpacing: -.2, shadows: shade);
+    final bold = light.copyWith(fontWeight: FontWeight.w800, color: const Color(0xFFDCDFFF));
     final spans = words.length < 2
         ? [TextSpan(text: text.trim(), style: bold)]
         : [TextSpan(text: words.first + ' ', style: light), TextSpan(text: words.skip(1).join(' '), style: bold)];
-    return ShaderMask(
-      blendMode: BlendMode.modulate,
-      shaderCallback: (r) => const LinearGradient(colors: [Color(0xFFB4BAFF), Color(0xFFE8EAFF)]).createShader(r),
-      child: Text.rich(TextSpan(children: spans), maxLines: maxLines, overflow: maxLines == null ? null : TextOverflow.ellipsis, textAlign: textAlign),
-    );
+    return Text.rich(TextSpan(children: spans), maxLines: maxLines, overflow: maxLines == null ? null : TextOverflow.ellipsis, textAlign: textAlign);
   }
 }
 
