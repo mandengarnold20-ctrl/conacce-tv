@@ -75,7 +75,7 @@ class _GlowPainter extends CustomPainter {
         ..shader = ui.Gradient.radial(
           c,
           big * .78,
-          const [Color(0xFF0F2CFF), Color(0xD90A1FD8), Color(0x73061496), Color(0x1F03094A), Color(0x00000006)],
+          const [Color(0xB80A22D6), Color(0x8C0818B0), Color(0x4D051080), Color(0x1403083E), Color(0x00000006)],
           const [0, .16, .36, .62, 1],
         ),
     );
@@ -87,7 +87,7 @@ class _GlowPainter extends CustomPainter {
         ..shader = ui.Gradient.radial(
           c,
           big * .26,
-          const [Color(0xB3B4BEFF), Color(0x595A6CFF), Color(0x002030FF)],
+          const [Color(0x386E7CFF), Color(0x1A3A4CE0), Color(0x002030FF)],
           const [0, .45, 1],
         ),
     );
