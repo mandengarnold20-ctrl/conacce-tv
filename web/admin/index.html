@@ -2805,7 +2805,8 @@ function hostSermon(r, btn, redraw) {
     try {
       const { url, duration } = await hostFile(fs[0], r.duration, say);
       const upd = { video_url: url };
-      if (!r.thumbnail_url) { const id = ytId(r.video_url); if (id) upd.thumbnail_url = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; }
+      // Image de la vidéo prise chez Cloudflare : plus rien ne vient de YouTube.
+      if (!r.thumbnail_url || /ytimg\.com|youtube\.com|ggpht\.com/.test(r.thumbnail_url)) upd.thumbnail_url = url.replace('/manifest/video.m3u8', '/thumbnails/thumbnail.jpg?time=10s&height=720');
       if (!r.duration && duration) upd.duration = Math.round(duration);
       const { error } = await sb.from('sermons').update(upd).eq('id', r.id);
       if (error) throw new Error(friendly(error));
@@ -4807,7 +4808,8 @@ async function showRegie() {
     async function hostApp(f, p, say) {
       const { url, duration } = await hostFile(f, p.duration, say);
       const upd = { video_url: url };
-      if (!p.thumbnail_url) { const id = ytId(p.video_url); if (id) upd.thumbnail_url = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; }
+      // Image de la vidéo prise chez Cloudflare : plus rien ne vient de YouTube.
+      if (!p.thumbnail_url || /ytimg\.com|youtube\.com|ggpht\.com/.test(p.thumbnail_url)) upd.thumbnail_url = url.replace('/manifest/video.m3u8', '/thumbnails/thumbnail.jpg?time=10s&height=720');
       if (!p.duration && duration) upd.duration = Math.round(duration);
       const { error } = await sb.from('sermons').update(upd).eq('id', p.id);
       if (error) throw new Error(friendly(error));
