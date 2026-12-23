@@ -16,6 +16,7 @@ import '../data/tv_schedule.dart';
 import 'banner_carousel.dart';
 import 'bio_screen.dart';
 import 'events.dart';
+import 'home_peek.dart';
 import 'org_screen.dart';
 import 'sermons_screen.dart';
 import 'shell.dart';
@@ -143,7 +144,7 @@ class HomeScreen extends ConsumerWidget {
           if (forts.isEmpty) return const SizedBox.shrink();
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SectionTitle(p.titleOr('Temps forts'), onSeeAll: () => seeVideos(SermonCategory.tempsForts)),
-            _VideoRow(items: forts, autoScroll: false),
+            PosterRow(items: forts),
           ]);
         case 'tv':
           final tv = _NowOnTv(onTap: () => _go(ref, AppTab.tv));
@@ -266,7 +267,7 @@ class HomeScreen extends ConsumerWidget {
     }
 
     Widget hero() => slides.isNotEmpty
-        ? BannerCarousel(slides: slides, fx: settings.bannerFx)
+        ? (width < 760 ? PeekCarousel(slides: slides, interval: settings.bannerFx.interval) : BannerCarousel(slides: slides, fx: settings.bannerFx))
         : featured.isLoading
             ? const AspectRatio(aspectRatio: 16 / 9, child: Center(child: CircularProgressIndicator()))
             : const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: _Placeholder('Les bannières de l’accueil apparaîtront ici.'));
@@ -304,6 +305,14 @@ class HomeScreen extends ConsumerWidget {
           // En-tête blanc à la courbe (comme une couverture de magazine) ; la bannière glisse dessous.
           header,
           if (parts.any((p) => p.key == 'banner')) hero(),
+          const SizedBox(height: 14),
+          HomeTabs(items: [
+            const HomeTab('Tout'),
+            HomeTab('TV en direct', () => _go(ref, AppTab.tv)),
+            if (radioReady) HomeTab('Radio', () => _go(ref, AppTab.radio)),
+            HomeTab('Vidéos', () => seeVideos(null)),
+            HomeTab('Musique', () => openSection(context, 'Musique', const WorshipScreen())),
+          ]),
 
           // Accueil épuré : la bannière, « À la une » puis « Temps forts » (rangées qui défilent seules),
           // ensuite le reste choisi dans la régie. Le Général, Nos œuvres, Écouter et Écrivez-nous ne s'affichent plus ici.
@@ -329,12 +338,13 @@ class _TopBar extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, top + 10, 6, 2),
+        padding: EdgeInsets.fromLTRB(16, top + 10, 14, 2),
         child: Row(children: [
           const AfriqueLogo(width: 148),
           const Spacer(),
-          IconButton(tooltip: 'Rechercher une vidéo', onPressed: onSearch, icon: const Icon(Icons.search_rounded, color: Colors.white, size: 26)),
-          IconButton(tooltip: 'Contact et messagerie', onPressed: onMail, icon: const Icon(Icons.mail_outline_rounded, color: Colors.white, size: 25)),
+          GlassIconButton(icon: Icons.search_rounded, tooltip: 'Rechercher une vidéo', onTap: onSearch),
+          const SizedBox(width: 10),
+          GlassIconButton(icon: Icons.mail_outline_rounded, tooltip: 'Contact et messagerie', onTap: onMail),
         ]),
       ),
     );
@@ -746,7 +756,7 @@ class _RadioCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final radio = ref.watch(radioProvider).valueOrNull;
-    final on = radio?.canPlay ?? false;
+    final on = ref.watch(radioOnAirProvider);
     return NavyCard(
       onTap: onTap,
       padding: const EdgeInsets.all(16),

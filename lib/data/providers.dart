@@ -374,3 +374,33 @@ final orgPageProvider = FutureProvider.family<OrgPage?, String>((ref, slug) asyn
     return null;
   }
 });
+
+/// La radio émet-elle vraiment ? On interroge son serveur (Icecast, status-json.xsl) toutes les 30 s.
+/// Si le serveur ne répond pas, on considère qu'elle émet (on ne bloque jamais l'écoute par erreur).
+final radioLiveProvider = StreamProvider.autoDispose.family<bool, String>((ref, url) async* {
+  final u = Uri.tryParse(url);
+  if (u == null || u.host.isEmpty) {
+    yield true;
+    return;
+  }
+  final status = Uri(scheme: u.scheme, host: u.host, port: u.hasPort ? u.port : null, path: '/status-json.xsl');
+  final mount = u.path;
+  while (true) {
+    var live = true;
+    try {
+      final r = await http.get(status).timeout(const Duration(seconds: 8));
+      if (r.statusCode == 200) {
+        live = r.body.contains('"source"') && (mount.length < 2 || r.body.contains(mount));
+      }
+    } catch (_) {}
+    yield live;
+    await Future<void>.delayed(const Duration(seconds: 30));
+  }
+});
+
+/// Radio à l'antenne : cochée dans la régie ET qui émet vraiment.
+final radioOnAirProvider = Provider.autoDispose<bool>((ref) {
+  final r = ref.watch(radioProvider).valueOrNull;
+  if (r == null || !r.canPlay) return false;
+  return ref.watch(radioLiveProvider(r.streamUrl!)).valueOrNull ?? true;
+});

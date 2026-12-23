@@ -26,7 +26,7 @@ class RadioScreen extends ConsumerWidget {
     final here = ref.watch(currentTabProvider) == AppTab.radio;
     final isThis = audio.currentId == 'radio';
     final playing = isThis && (state?.playing ?? false);
-    final onAir = radio?.canPlay ?? false;
+    final onAir = ref.watch(radioOnAirProvider);
 
     Future<void> start() async {
       if (!onAir) return;

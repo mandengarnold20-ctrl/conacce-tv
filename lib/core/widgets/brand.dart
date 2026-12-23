@@ -60,61 +60,40 @@ class _GlowPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final a = v * 2 * math.pi;
     final s = math.sin(a);
-    final mx = math.max(w, h), mn = math.min(w, h);
+    final mx = math.max(w, h);
 
-    // Fond presque noir.
-    canvas.drawRect(rect, Paint()..color = const Color(0xFF0E1014));
-
-    // Les deux lumières bleu électrique se baladent lentement sur tout l'écran.
-    final q = math.sin(2 * a + math.pi / 2);
-    final p1 = Offset(w * (.5 - .55 * s), h * (.5 + .55 * q));
+    // Bleu profond : bleu roi en haut, bleu nuit en bas (comme les écrans de l'affiche).
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0142B0), Color(0xFF01306F), Color(0xFF021A45), Color(0xFF010916)],
+          stops: [0, .35, .7, 1],
+        ).createShader(rect),
+    );
+    // Bords plus sombres, centre plus lumineux.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0x73000814), Color(0x00000814), Color(0x00000814), Color(0x73000814)],
+          stops: [0, .3, .7, 1],
+        ).createShader(rect),
+    );
+    // Lumière bleu clair qui se balade lentement sur tout l'écran.
+    final p = Offset(w * (.5 + .42 * s), h * (.5 + .42 * math.sin(2 * a + math.pi / 2)));
     canvas.drawRect(
       rect,
       Paint()
         ..shader = ui.Gradient.radial(
-          p1,
-          mx * .85,
-          const [Color(0xFF0168FF), Color(0xB30150C8), Color(0x40012A6A), Color(0x00012A6A)],
-          const [0, .25, .6, 1],
+          p,
+          mx * .55,
+          const [Color(0x660A6CFF), Color(0x26075AE0), Color(0x00075AE0)],
+          const [0, .45, 1],
         ),
     );
-    final p2 = Offset(w * (.5 + .55 * s), h * (.5 - .55 * q));
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          p2,
-          mx * .62,
-          const [Color(0xFF0166F0), Color(0x99014AB0), Color(0x00012A6A)],
-          const [0, .35, 1],
-        ),
-    );
-
-    // Grandes bandes translucides.
-    final band = Paint()..color = const Color(0x12B8C8E0);
-    canvas.save();
-    canvas.translate(w * .55, h * .62);
-    canvas.rotate(-.42);
-    canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: mx * 1.4, height: w * .2), band);
-    canvas.restore();
-    canvas.save();
-    canvas.translate(w * .3, h * .78);
-    canvas.rotate(.75);
-    canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: mx * 1.2, height: w * .16), band);
-    canvas.restore();
-    canvas.drawRect(Rect.fromLTWH(w * .14, h * .25, w * .17, h * .8), Paint()..color = const Color(0x0DB8C8E0));
-
-    // Quadrillage discret en bas à droite.
-    final cell = mn * .085;
-    final grid = Paint()
-      ..strokeWidth = 1
-      ..shader = ui.Gradient.radial(Offset(w, h), mx * .6, const [Color(0x1FFFFFFF), Color(0x00FFFFFF)]);
-    for (double x = w; x > w * .3; x -= cell) {
-      canvas.drawLine(Offset(x, h * .4), Offset(x, h), grid);
-    }
-    for (double y = h; y > h * .4; y -= cell) {
-      canvas.drawLine(Offset(w * .3, y), Offset(w, y), grid);
-    }
   }
 
   @override
@@ -366,9 +345,9 @@ class NavyCard extends StatelessWidget {
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
-          gradient: AppColors.cardGradient,
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0x3D2B6BFF), Color(0x1A0A2A80)]),
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: const Color(0x0FFFFFFF)),
+          border: Border.all(color: const Color(0x404D8BFF)),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(radius),
@@ -452,7 +431,7 @@ class SectionTitle extends StatelessWidget {
       child: Row(children: [
         Expanded(child: GlowText(title, size: 19, maxLines: 1)),
         if (onSeeAll != null)
-          TextButton(onPressed: onSeeAll, child: const Text('Tout voir', style: TextStyle(color: AppColors.sunYellow, fontWeight: FontWeight.w600))),
+          TextButton(onPressed: onSeeAll, child: const Text('Tout voir', style: TextStyle(color: Color(0xB3FFFFFF), fontWeight: FontWeight.w500, fontSize: 12.5))),
       ]),
     );
   }
