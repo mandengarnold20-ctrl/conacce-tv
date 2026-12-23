@@ -130,7 +130,7 @@ class _SermonsScreenState extends ConsumerState<SermonsScreen> {
           padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 14, 20, 12),
           child: widget.cultesOnly
               ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Vidéos', style: AppTheme.title(size: 26, weight: FontWeight.w800)),
+                  const GlowText('Vidéos', size: 30),
                   const SizedBox(height: 4),
                   const Text('Cultes, enseignements et temps forts, à revoir quand vous voulez.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
                 ])

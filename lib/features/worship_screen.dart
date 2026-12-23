@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/brand.dart';
 import '../core/widgets/responsive.dart';
 import '../data/providers.dart';
 import 'downloads.dart';
@@ -94,7 +95,7 @@ class _WorshipScreenState extends ConsumerState<WorshipScreen> {
         Padding(
           padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 18, 20, 4),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.title, style: AppTheme.title(size: 24, weight: FontWeight.w800)),
+            GlowText(widget.title, size: 28),
             const SizedBox(height: 4),
             Text(widget.subtitle, style: const TextStyle(color: AppColors.mist, fontSize: 13)),
             // Rubriques séparées (Musique : Louange | Adoration)

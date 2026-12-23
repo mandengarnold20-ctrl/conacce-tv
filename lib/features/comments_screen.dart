@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/brand.dart';
 import '../core/widgets/responsive.dart';
 import '../data/countries.dart';
 import '../data/models.dart';
@@ -24,7 +25,7 @@ class CommentsScreen extends ConsumerWidget {
         Padding(
           padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 18, 20, 12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Commentaires', style: AppTheme.title(size: 26, weight: FontWeight.w800)),
+            const GlowText('Commentaires', size: 30),
             const SizedBox(height: 4),
             const Text('Les commentaires laissés sous Conacce TV, avec le pays de chacun. Touchez « … » pour signaler un message ou masquer une personne.',
                 style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.4)),

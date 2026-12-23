@@ -33,7 +33,7 @@ class GalleryScreen extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 18, 20, 4),
             sliver: SliverToBoxAdapter(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Galerie photo', style: AppTheme.title(size: 24, weight: FontWeight.w800)),
+                const GlowText('Galerie photo', size: 28),
                 const SizedBox(height: 4),
                 const Text('Nos moments, nos actions et nos rencontres en images.', style: TextStyle(color: AppColors.mist, fontSize: 13)),
                 const SizedBox(height: 16),

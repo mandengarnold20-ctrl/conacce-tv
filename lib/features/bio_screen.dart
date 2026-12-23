@@ -452,7 +452,7 @@ class _Heading extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(kicker.toUpperCase(), style: AppTheme.title(size: 12, weight: FontWeight.w700, color: AppColors.sunYellow).copyWith(letterSpacing: 2)),
         const SizedBox(height: 6),
-        Text(title, style: AppTheme.title(size: 24, weight: FontWeight.w800)),
+        GlowText(title, size: 28),
       ]),
     );
   }

@@ -130,7 +130,7 @@ class OrgScreen extends ConsumerWidget {
       if (hasHero)
         _Hero(info: info!, title: title, accent: accent)
       else ...[
-        Text(info?.fullName ?? title, style: AppTheme.title(size: 26, weight: FontWeight.w800)),
+        GlowText(info?.fullName ?? title, size: 28),
         const SizedBox(height: 4),
         Text(info?.tagline ?? subtitle, style: const TextStyle(color: AppColors.mist, fontSize: 13, height: 1.4)),
       ],
