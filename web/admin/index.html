@@ -4635,49 +4635,185 @@ async function showRegie() {
     toast(copy ? '« ' + p.title + ' » retiré de la programmation.' : '« ' + p.title + ' » retiré de la diffusion. Il reste dans Bibliothèque, prêt à repasser.');
     reload();
   }
-  // ── Bibliothèque : tous les programmes déjà envoyés, réutilisables sans les renvoyer ──
+  // ── Bibliothèque : toutes les vidéos de la chaîne, en cartes (hébergées chez nous ou encore sur YouTube) ──
   function libraryBox() {
-    let q = '';
-    const list = h('div', { style: 'display:grid;gap:6px;max-height:58vh;overflow-y:auto;padding-right:4px' });
-    const search = h('input', { type: 'search', placeholder: 'Rechercher un titre, un artiste…', 'aria-label': 'Rechercher', oninput: e => { q = norm(e.target.value); draw(); } });
+    if (!document.getElementById('lb-css')) document.head.append(h('style', { id: 'lb-css' }, `
+      .lb-full { position: fixed; inset: 0; z-index: 60; background: #070b1d; overflow-y: auto; padding: 24px 28px 60px; }
+      .lb-head { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+      .lb-head h2 { margin: 0 0 4px; font-size: 30px; }
+      .lb-count { color: #9aa6d1; font-size: 14px; }
+      .lb-tools { display: flex; gap: 10px; margin: 18px 0; flex-wrap: wrap; }
+      .lb-tools input { flex: 1; min-width: 220px; }
+      .lb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+      .lb-card { background: #0f1730; border: 1px solid rgba(255,255,255,.08); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+      .lb-th { position: relative; aspect-ratio: 16 / 9; background: #0b1024 center / cover no-repeat; }
+      .lb-th .k { position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.72); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; }
+      .lb-th .s { position: absolute; right: 8px; top: 8px; max-width: 60%; text-align: right; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px; }
+      .lb-th .s.ok { background: #16a34a; color: #fff; } .lb-th .s.yt { background: #f59e0b; color: #1a1200; }
+      .lb-th .d { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.78); color: #fff; font: 700 12px ui-monospace, monospace; padding: 2px 7px; border-radius: 6px; }
+      .lb-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+      .lb-chip { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+      .lb-chip.on { background: rgba(22,163,74,.18); color: #4ade80; } .lb-chip.off { background: rgba(239,68,68,.14); color: #fca5a5; }
+      .lb-t { font-weight: 800; font-size: 15px; line-height: 1.3; } .lb-a { font-size: 12.5px; color: #9aa6d1; }
+      .lb-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+      .lb-jobs { display: grid; gap: 4px; margin-bottom: 12px; }
+      .lb-prog { font-size: 12.5px; color: #93c5fd; } .lb-prog.bad { color: #fca5a5; }
+      .lb-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; align-items: center; }
+      .lb-fn { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    `));
+    let q = '', kind = 'all', src = 'all';
+    const KINDS = { clip: 'Clip musical', emission: 'Émission', habillage: 'Habillage', pub: 'Publicité' };
     const endPos = () => Math.max(0, ...R.programs.filter(x => !x.start_at).map(x => x.position || 0)) + 1;
     const copyOf = p => { const c = { ...p }; for (const k of ['id', 'created_at', 'archived_at', 'chart_id', 'chart_rank', 'chart_size', 'chart_title', 'voice_url', 'special_day_id']) delete c[k];
       return { ...c, is_active: true, start_at: null, repeat_daily: false, repeat_weekly: false, is_priority: false, position: endPos() }; };
     async function act(fn, okMsg) { const { error } = await fn(); if (error) return toast(friendly(error), true); toast(okMsg); await reload(); draw(); }
-    function row(p, retired) {
-      const when = retired && p.archived_at ? 'retiré le ' + new Date(p.archived_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'en diffusion';
-      return h('div', { class: 'tp-item' },
-        h('span', { class: 't' }, h('b', {}, p.title), h('small', {}, [p.artist, p.source === 'youtube' ? 'YouTube' : 'Vidéo envoyée', fmtHms(p.duration), when].filter(Boolean).join(' · '))),
-        retired ? h('button', { class: 'btn small primary', onclick: () => {
-          const past = p.start_at && !p.repeat_daily && !p.repeat_weekly && Date.parse(p.start_at) < now();
-          const upd = { is_active: true, archived_at: null };
-          if (!p.start_at || past) Object.assign(upd, { start_at: null, position: endPos() });
-          act(() => sb.from('tv_programs').update(upd).eq('id', p.id), `« ${p.title} » remis en diffusion${!p.start_at || past ? ' (en fin de playlist)' : ''}, avec ses réglages.`);
-        } }, 'Remettre en diffusion')
-          : h('button', { class: 'btn small', title: 'Ajouter une 2ᵉ fois à la playlist, avec les mêmes réglages', onclick: () => act(() => sb.from('tv_programs').insert(copyOf(p)), `Copie de « ${p.title} » ajoutée en fin de playlist.`) }, '＋ Copie'),
-        retired ? h('button', { class: 'btn small ghost', title: 'Ajouter une copie en fin de playlist', onclick: () => act(() => sb.from('tv_programs').insert(copyOf(p)), `Copie de « ${p.title} » ajoutée en fin de playlist.`) }, '＋ Copie') : null,
-        retired && can.admin ? h('button', { class: 'btn small danger', onclick: async () => {
-          if (!(await confirmBox(`Supprimer définitivement « ${p.title} » de la régie ? Il ne pourra plus être remis en diffusion sans renvoyer la vidéo.`, 'Supprimer définitivement', true))) return;
-          act(() => sb.from('tv_programs').delete().eq('id', p.id), `« ${p.title} » supprimé définitivement.`);
-        } }, 'Supprimer') : null);
+    const thumb = p => {
+      if (p.source === 'youtube') { const id = ytId(p.video_url); return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null; }
+      const x = String(p.video_url || '').match(/([a-f0-9]{32})/);
+      return x ? `https://videodelivery.net/${x[1]}/thumbnails/thumbnail.jpg?height=270&time=20s` : null;
+    };
+    // Une carte par vidéo : celles en diffusion d'abord, puis celles retirées (gardées avec leurs réglages).
+    const all = () => {
+      const seen = new Map();
+      for (const p of R.programs.filter(x => !x.chart_id && !x.special_day_id)) if (!seen.has(p.video_url)) seen.set(p.video_url, { p, on: true });
+      for (const p of (R.library || []).filter(x => !x.chart_id && !x.special_day_id)) if (!seen.has(p.video_url)) seen.set(p.video_url, { p, on: false });
+      return [...seen.values()];
+    };
+
+    // Héberger : le fichier HD part sur Cloudflare ; l'antenne ne bascule qu'une fois la vidéo prête (aucune coupure).
+    async function hostOne(f, p, say) {
+      const { data, error } = await sb.functions.invoke('tv-upload', { body: { size: f.size, name: f.name, duration: p.duration || 0 } });
+      if (error) {
+        let why = ''; try { why = (await error.context.json()).error; } catch (_) {}
+        throw new Error(why === 'forbidden' ? 'votre rôle ne permet pas d’envoyer des vidéos' : why === 'not_configured' ? 'l’envoi de fichiers n’est pas encore activé' : 'Cloudflare a refusé l’envoi' + (why ? ' (' + why + ')' : ''));
+      }
+      uploading++;
+      try { await tusUpload(data.url, f, x => say('envoi ' + Math.round(x * 100) + ' %')); } finally { uploading--; }
+      const url = `https://videodelivery.net/${data.uid}/manifest/video.m3u8`;
+      say('envoyée · Cloudflare prépare la HD (la chaîne continue en attendant)…');
+      let ready = false;
+      for (let k = 0; k < 160 && !ready; k++) { await new Promise(r => setTimeout(r, 15000)); ready = await manifestReady(url); }
+      if (!ready) throw new Error('Cloudflare met trop de temps, réessayez plus tard');
+      const d = await hlsDuration(url).catch(() => null);
+      const upd = { source: 'file', video_url: url };
+      if (d && Math.abs(d - (p.duration || 0)) > 3) upd.duration = d;
+      const { error: e2 } = await sb.from('tv_programs').update(upd).eq('video_url', p.video_url);
+      if (e2) throw new Error(friendly(e2));
     }
+    async function runHost(pairs) {
+      let ok = 0; const queue = pairs.slice();
+      const worker = async () => {
+        while (queue.length) {
+          const { f, p } = queue.shift();
+          const line = h('div', { class: 'lb-prog' }); jobsBox.append(line);
+          const say = t => { line.textContent = `« ${p.title} » : ${t}`; };
+          say('préparation…');
+          try { await hostOne(f, p, say); ok++; line.remove(); } catch (e) { say('échec, ' + (e.message || e)); line.classList.add('bad'); }
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      if (ok) toast(`${ok} vidéo${ok > 1 ? 's' : ''} hébergée${ok > 1 ? 's' : ''} chez vous, en HD.`);
+      await reload(); draw();
+    }
+    function pick(multiple, then) {
+      const inp = h('input', { type: 'file', accept: 'video/*,.mkv,.mov', class: 'hidden' });
+      if (multiple) inp.multiple = true;
+      inp.onchange = () => { const fs = [...inp.files]; inp.remove(); if (fs.length) then(fs); };
+      document.body.append(inp); inp.click();
+    }
+    // Plusieurs fichiers d'un coup : chacun est rapproché d'une vidéo YouTube par son titre.
+    const words = s => norm(s).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w.length > 1);
+    const score = (a, b) => { const A = new Set(words(a)), B = new Set(words(b)); if (!A.size || !B.size) return 0; let n = 0; for (const w of B) if (A.has(w)) n++; return n / Math.max(A.size, B.size); };
+    function review(files) {
+      const yts = all().filter(x => x.p.source === 'youtube').map(x => x.p);
+      if (!yts.length) return toast('Toutes vos vidéos sont déjà hébergées chez vous.');
+      const used = new Set();
+      const rows = files.map(f => {
+        const base = f.name.replace(/\.[^.]+$/, '');
+        let best = null, bs = 0;
+        for (const p of yts) { const s = score(p.title, base); if (s > bs && !used.has(p.video_url)) { bs = s; best = p; } }
+        const sel = h('select', {}, h('option', { value: '' }, '— Ne pas utiliser ce fichier —'), ...yts.map(p => h('option', { value: p.video_url }, p.title)));
+        if (best && bs >= .5) { used.add(best.video_url); sel.value = best.video_url; }
+        return { f, sel };
+      });
+      const found = rows.filter(r => r.sel.value).length;
+      const box = h('div', { class: 'modal', style: 'z-index:70', onclick: e => e.target === box && box.remove() },
+        h('div', { class: 'ab-wrap' },
+          h('h2', {}, 'Héberger mes fichiers'),
+          h('div', { class: 'rg-small' }, `${found} fichier${found > 1 ? 's' : ''} sur ${rows.length} reconnu${found > 1 ? 's' : ''} par leur titre. Vérifiez, corrigez si besoin, puis lancez l’envoi. Chaque programme garde ses réglages.`),
+          h('div', { style: 'display:grid;gap:8px;max-height:55vh;overflow-y:auto;margin:12px 0' }, ...rows.map(r => h('div', { class: 'lb-map' }, h('span', { class: 'lb-fn', title: r.f.name }, r.f.name), r.sel))),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn ghost', onclick: () => box.remove() }, 'Annuler'),
+            h('button', { class: 'btn primary', onclick: () => {
+              const dup = new Set();
+              const pairs = rows.filter(r => r.sel.value && !dup.has(r.sel.value) && dup.add(r.sel.value)).map(r => ({ f: r.f, p: yts.find(p => p.video_url === r.sel.value) }));
+              box.remove();
+              if (!pairs.length) return toast('Aucun fichier choisi.', true);
+              toast(`Envoi de ${pairs.length} fichier${pairs.length > 1 ? 's' : ''}. Gardez cette page ouverte jusqu’à la fin.`);
+              runHost(pairs);
+            } }, 'Héberger'))));
+      document.body.append(box);
+    }
+
+    function card({ p, on }) {
+      const yt = p.source === 'youtube';
+      const img = thumb(p);
+      const when = on ? (p.start_at ? (p.repeat_daily ? 'Chaque jour' : p.repeat_weekly ? 'Chaque semaine' : 'Rendez-vous') : 'En boucle')
+        : 'Retiré' + (p.archived_at ? ' le ' + new Date(p.archived_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '');
+      const th = h('div', { class: 'lb-th' },
+        h('span', { class: 'k' }, (KINDS[p.kind || 'clip'] || 'Vidéo').toUpperCase()),
+        h('span', { class: 's ' + (yt ? 'yt' : 'ok') }, yt ? 'YOUTUBE · PAS ENCORE SUR LA PLATEFORME' : 'HÉBERGÉE'),
+        p.duration ? h('span', { class: 'd' }, fmtHms(p.duration)) : null);
+      if (img) th.style.backgroundImage = `url("${img}")`;
+      return h('div', { class: 'lb-card' }, th,
+        h('div', { class: 'lb-body' },
+          h('span', { class: 'lb-chip ' + (on ? 'on' : 'off') }, (on ? '● ' : '') + when),
+          h('div', { class: 'lb-t' }, p.title),
+          p.artist || p.song ? h('div', { class: 'lb-a' }, [p.artist, p.song].filter(Boolean).join(' — ')) : null,
+          h('div', { class: 'lb-btns' },
+            h('button', { class: 'btn small', onclick: () => { m.remove(); setPreview(p); } }, 'Aperçu'),
+            h('button', { class: 'btn small', title: 'Ajouter une copie en fin de playlist', onclick: () => act(() => sb.from('tv_programs').insert(copyOf(p)), `« ${p.title} » ajouté en fin de playlist.`) }, '+ Boucle'),
+            h('button', { class: 'btn small danger', onclick: () => airNow(p) }, '▶ Antenne'),
+            on ? null : h('button', { class: 'btn small primary', onclick: () => {
+              const past = p.start_at && !p.repeat_daily && !p.repeat_weekly && Date.parse(p.start_at) < now();
+              const upd = { is_active: true, archived_at: null };
+              if (!p.start_at || past) Object.assign(upd, { start_at: null, position: endPos() });
+              act(() => sb.from('tv_programs').update(upd).eq('id', p.id), `« ${p.title} » remis en diffusion, avec ses réglages.`);
+            } }, 'Remettre en diffusion'),
+            yt ? h('button', { class: 'btn small primary', title: 'Choisir le fichier HD de cette vidéo dans le téléphone ou l’ordinateur', onclick: () => pick(false, fs => runHost([{ f: fs[0], p }])) }, 'Héberger le fichier HD') : null,
+            !on && can.admin ? h('button', { class: 'btn small ghost', onclick: async () => {
+              if (!(await confirmBox(`Supprimer définitivement « ${p.title} » de la régie ?`, 'Supprimer définitivement', true))) return;
+              act(() => sb.from('tv_programs').delete().eq('id', p.id), `« ${p.title} » supprimé définitivement.`);
+            } }, 'Supprimer') : null)));
+    }
+
+    const grid = h('div', { class: 'lb-grid' });
+    const count = h('div', { class: 'lb-count' });
+    const jobsBox = h('div', { class: 'lb-jobs' });
+    const search = h('input', { type: 'search', placeholder: 'Rechercher un titre, un artiste, un mot-clé…', 'aria-label': 'Rechercher', oninput: e => { q = norm(e.target.value); draw(); } });
+    const kindSel = h('select', { 'aria-label': 'Type', onchange: e => { kind = e.target.value; draw(); } },
+      h('option', { value: 'all' }, 'Tous les types'), ...Object.entries(KINDS).map(([k, l]) => h('option', { value: k }, l)));
+    const srcSel = h('select', { 'aria-label': 'Hébergement', onchange: e => { src = e.target.value; draw(); } },
+      h('option', { value: 'all' }, 'Hébergées et liens YouTube'), h('option', { value: 'file' }, 'Hébergées chez nous'), h('option', { value: 'youtube' }, 'Pas encore sur la plateforme (YouTube)'));
     function draw() {
-      list.textContent = '';
-      const match = p => !q || norm([p.title, p.artist, p.song].join(' ')).includes(q);
-      const lib = (R.library || []).filter(p => !p.chart_id && !p.special_day_id && match(p)).sort((a, b) => Date.parse(b.archived_at || 0) - Date.parse(a.archived_at || 0));
-      const seen = new Set(), on = R.programs.filter(p => !p.chart_id && !p.special_day_id && match(p) && !seen.has(p.video_url) && seen.add(p.video_url));
-      list.append(h('b', {}, `Retirés de la diffusion (${lib.length})`));
-      if (!lib.length) list.append(h('div', { class: 'rg-small' }, q ? 'Aucun résultat.' : 'Rien pour le moment : quand vous retirez un programme, il arrive ici.'));
-      for (const p of lib) list.append(row(p, true));
-      list.append(h('b', { style: 'margin-top:8px' }, `En diffusion (${on.length})`));
-      for (const p of on) list.append(row(p, false));
+      grid.textContent = '';
+      const items = all();
+      const nYt = items.filter(x => x.p.source === 'youtube').length;
+      count.textContent = `${items.length} vidéos · ${fmtHms(items.reduce((s, x) => s + (x.p.duration || 0), 0))} de programmes · ${items.length - nYt} hébergées · ${nYt} encore sur YouTube`;
+      const shown = items.filter(({ p }) => (kind === 'all' || (p.kind || 'clip') === kind)
+        && (src === 'all' || (src === 'youtube') === (p.source === 'youtube'))
+        && (!q || norm([p.title, p.artist, p.song].join(' ')).includes(q)));
+      if (!shown.length) grid.append(h('div', { class: 'rg-small' }, q ? 'Aucun résultat.' : 'Aucune vidéo ici.'));
+      for (const x of shown) grid.append(card(x));
     }
-    const m = h('div', { class: 'modal', onclick: e => e.target === m && m.remove() },
-      h('div', { class: 'ab-wrap' },
-        h('h2', {}, 'Bibliothèque'),
-        h('div', { class: 'rg-small' }, 'Tous vos programmes déjà envoyés. « Retirer » dans la playlist les met ici sans rien perdre (titre, artiste, pubs, réglages). Remettez-les en diffusion à tout moment, sans renvoyer la vidéo. La suppression définitive se fait seulement ici.'),
-        search, list,
-        h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: () => m.remove() }, 'Fermer'))));
+    const m = h('div', { class: 'lb-full' },
+      h('div', { class: 'lb-head' },
+        h('div', { style: 'flex:1;min-width:240px' }, h('h2', {}, 'Bibliothèque'), count),
+        h('button', { class: 'btn', title: 'Choisir plusieurs fichiers HD : chacun remplace la vidéo YouTube du même titre', onclick: () => pick(true, review) }, 'Héberger mes fichiers en une fois'),
+        h('button', { class: 'btn primary', onclick: () => { m.remove(); pickFiles('loop'); } }, '+ Importer des vidéos'),
+        h('button', { class: 'btn ghost', onclick: () => m.remove() }, 'Fermer ✕')),
+      h('div', { class: 'lb-tools' }, search, kindSel, srcSel),
+      jobsBox, grid);
     document.body.append(m); draw(); search.focus();
   }
   async function move(loop, k, dir) {
