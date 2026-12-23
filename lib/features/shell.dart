@@ -66,7 +66,7 @@ class SplashScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     const Spacer(flex: 5),
-                    const AfriqueLogo(width: 320),
+                    const AfriqueLogo(width: 200),
                     const Spacer(flex: 4),
                     const _TapHint(),
                     const SizedBox(height: 40),
@@ -560,7 +560,7 @@ class _LockScreen extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const AfriqueLogo(width: 220),
+                const AfriqueLogo(width: 160),
                 const SizedBox(height: 30),
                 const Icon(Icons.lock_clock_rounded, size: 42, color: AppColors.sunYellow),
                 const SizedBox(height: 14),

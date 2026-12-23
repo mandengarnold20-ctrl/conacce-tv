@@ -67,10 +67,10 @@ class _GlowPainter extends CustomPainter {
       rect,
       Paint()
         ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF2A16AE), Color(0xFF220A7E), Color(0xFF140A50)],
-          stops: [0, .55, 1],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF22129A), Color(0xFF230A7A), Color(0xFF1B0C5C), Color(0xFF100C40)],
+          stops: [0, .35, .7, 1],
         ).createShader(rect),
     );
     // Lueur des projecteurs, très douce, en haut.
@@ -80,20 +80,21 @@ class _GlowPainter extends CustomPainter {
         ..shader = ui.Gradient.radial(
           Offset(w * .5, -h * .08),
           math.max(w, h) * .6,
-          const [Color(0x1F4A5CFF), Color(0x004A5CFF)],
+          const [Color(0x24405AFF), Color(0x004A5CFF)],
         ),
     );
-    // Lueur douce qui se balade lentement sur toute la surface.
-    final gx = w * (.5 + .42 * s);
+    // Petite lueur claire qui se balade lentement sur toute la surface.
+    final gx = w * (.5 + .40 * s);
     final gy = h * (.5 + .40 * math.sin(2 * a + math.pi / 2));
-    canvas.drawRect(
-      rect,
+    canvas.drawCircle(
+      Offset(gx, gy),
+      m * .45,
       Paint()
         ..shader = ui.Gradient.radial(
           Offset(gx, gy),
-          m * .85,
-          const [Color(0x2E4F63FF), Color(0x124F63FF), Color(0x004F63FF)],
-          const [0, .45, 1],
+          m * .45,
+          const [Color(0x4A8C9CFF), Color(0x1E6A7CFF), Color(0x006A7CFF)],
+          const [0, .4, 1],
         ),
     );
 
