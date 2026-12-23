@@ -174,8 +174,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
         _show(_i + (v < 0 ? 1 : -1), back: v > 0);
         _restart();
       },
-      child: AspectRatio(
-        aspectRatio: wide ? 18 / 5 : 16 / 9,
+      child: _Frame(
+        wide: wide,
+        allWide: widget.slides.every((x) => x.wide?.isNotEmpty ?? false),
         child: ClipRect(
           child: Stack(fit: StackFit.expand, children: [
             const DecoratedBox(
@@ -283,16 +284,25 @@ class _SlideViewState extends State<_SlideView> with TickerProviderStateMixin {
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth, h = c.maxHeight;
       final titleSize = (h * .115).clamp(15.0, 44.0);
+      // Grand écran sans image large : l'image entière au centre, rien n'est coupé,
+      // et la même image floutée et assombrie remplit les côtés (comme sur me tv).
+      final contain = widget.wide && w / h < 3;
+      final u = contain ? (s.image ?? s.wide) : url;
       return Stack(fit: StackFit.expand, children: [
-        AnimatedBuilder(
-          animation: _zoom,
-          builder: (_, child) => Transform.scale(
-            scale: 1 + .08 * Curves.easeInOut.transform(_zoom.value),
-            alignment: const Alignment(.2, 0),
-            child: child,
+        if (contain) ...[
+          ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28), child: NetCover(url: u, radius: 0)),
+          const ColoredBox(color: Color(0x8C050A26)),
+          Center(child: AspectRatio(aspectRatio: 16 / 9, child: NetCover(url: u, radius: 0))),
+        ] else
+          AnimatedBuilder(
+            animation: _zoom,
+            builder: (_, child) => Transform.scale(
+              scale: 1 + .08 * Curves.easeInOut.transform(_zoom.value),
+              alignment: const Alignment(.2, 0),
+              child: child,
+            ),
+            child: NetCover(url: url, radius: 0),
           ),
-          child: NetCover(url: url, radius: 0),
-        ),
         if (widget.showText && s.hasFade) ...[
           DecoratedBox(
             decoration: BoxDecoration(
@@ -547,3 +557,23 @@ class _SwooshPainter extends CustomPainter {
 }
 
 Color _op(Color c, double o) => c.withAlpha((o.clamp(0.0, 1.0) * 255).round());
+
+/// Cadre de la bannière : 16/9 sur téléphone ; sur grand écran, bandeau 18/5 si toutes les
+/// bannières ont une image large, sinon une hauteur qui montre l'image entière.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.wide, required this.allWide, required this.child});
+
+  final bool wide;
+  final bool allWide;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!wide) return AspectRatio(aspectRatio: 16 / 9, child: child);
+    if (allWide) return AspectRatio(aspectRatio: 18 / 5, child: child);
+    return LayoutBuilder(builder: (context, c) {
+      final h = math.min(c.maxWidth * 9 / 16, MediaQuery.sizeOf(context).height * .72);
+      return SizedBox(height: h, width: c.maxWidth, child: child);
+    });
+  }
+}

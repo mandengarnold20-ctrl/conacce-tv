@@ -340,7 +340,8 @@ class _TopBar extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, top + 10, 14, 2),
         child: Row(children: [
-          const AfriqueLogo(width: 148),
+          // Sur grand écran, le logo est déjà dans la barre de gauche.
+          if (!Breakpoints.isWide(context)) const AfriqueLogo(width: 148),
           const Spacer(),
           GlassIconButton(icon: Icons.search_rounded, tooltip: 'Rechercher une vidéo', onTap: onSearch),
           const SizedBox(width: 10),
