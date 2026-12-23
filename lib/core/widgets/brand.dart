@@ -60,90 +60,77 @@ class _GlowPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final a = v * 2 * math.pi;
     final s = math.sin(a), c = math.cos(a);
-    final m = math.min(w, h);
+    final mx = math.max(w, h), mn = math.min(w, h);
 
-    // Fond indigo : plus clair en haut à gauche, plus profond en bas à droite.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF22129A), Color(0xFF230A7A), Color(0xFF1B0C5C), Color(0xFF100C40)],
-          stops: [0, .35, .7, 1],
-        ).createShader(rect),
-    );
-    // Lueur des projecteurs, très douce, en haut.
+    // Fond presque noir.
+    canvas.drawRect(rect, Paint()..color = const Color(0xFF0E1014));
+
+    // Grande lumière bleu électrique en bas à gauche (bouge doucement).
+    final p1 = Offset(w * (-.05 + .06 * s), h * (1.02 + .03 * c));
     canvas.drawRect(
       rect,
       Paint()
         ..shader = ui.Gradient.radial(
-          Offset(w * .5, -h * .08),
-          math.max(w, h) * .6,
-          const [Color(0x24405AFF), Color(0x004A5CFF)],
+          p1,
+          mx * .85,
+          const [Color(0xFF0168FF), Color(0xB30150C8), Color(0x40012A6A), Color(0x00012A6A)],
+          const [0, .25, .6, 1],
         ),
     );
-    // Petite lueur claire qui se balade lentement sur toute la surface.
+    // Lumière bleue en haut à droite.
+    final p2 = Offset(w * (1.05 - .05 * c), h * (-.04 + .03 * s));
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          p2,
+          mx * .62,
+          const [Color(0xFF0166F0), Color(0x99014AB0), Color(0x00012A6A)],
+          const [0, .35, 1],
+        ),
+    );
+
+    // Grandes bandes translucides.
+    final band = Paint()..color = const Color(0x12B8C8E0);
+    canvas.save();
+    canvas.translate(w * .55, h * .62);
+    canvas.rotate(-.42);
+    canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: mx * 1.4, height: w * .2), band);
+    canvas.restore();
+    canvas.save();
+    canvas.translate(w * .3, h * .78);
+    canvas.rotate(.75);
+    canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: mx * 1.2, height: w * .16), band);
+    canvas.restore();
+    canvas.drawRect(Rect.fromLTWH(w * .14, h * .25, w * .17, h * .8), Paint()..color = const Color(0x0DB8C8E0));
+
+    // Quadrillage discret en bas à droite.
+    final cell = mn * .085;
+    final grid = Paint()
+      ..strokeWidth = 1
+      ..shader = ui.Gradient.radial(Offset(w, h), mx * .6, const [Color(0x1FFFFFFF), Color(0x00FFFFFF)]);
+    for (double x = w; x > w * .3; x -= cell) {
+      canvas.drawLine(Offset(x, h * .4), Offset(x, h), grid);
+    }
+    for (double y = h; y > h * .4; y -= cell) {
+      canvas.drawLine(Offset(w * .3, y), Offset(w, y), grid);
+    }
+
+    // Petite lueur claire qui se balade sur toute la surface.
     final gx = w * (.5 + .40 * s);
     final gy = h * (.5 + .40 * math.sin(2 * a + math.pi / 2));
+    final r = mn * .4;
     canvas.drawCircle(
       Offset(gx, gy),
-      m * .45,
+      r,
       Paint()
         ..shader = ui.Gradient.radial(
           Offset(gx, gy),
-          m * .45,
-          const [Color(0x4A8C9CFF), Color(0x1E6A7CFF), Color(0x006A7CFF)],
+          r,
+          const [Color(0x335AA0FF), Color(0x14458CFF), Color(0x00458CFF)],
           const [0, .4, 1],
         ),
     );
-
-    // Ruban 1 : une arche (comme un « n ») en bas à droite.
-    final arch = Path()
-      ..moveTo(w * (.50 + .012 * s), h * 1.1)
-      ..cubicTo(w * (.48 + .012 * s), h * (.82 + .01 * c), w * (.56 + .01 * c), h * (.60 + .014 * s), w * (.73 + .01 * c), h * (.60 + .014 * s))
-      ..cubicTo(w * (.91 + .01 * s), h * (.60 + .014 * s), w * (.99 + .012 * c), h * (.80 + .01 * s), w * (.97 + .012 * c), h * 1.1);
-    // Ruban 2 : une vague qui monte vers la droite et passe dans l'arche.
-    final wave = Path()
-      ..moveTo(w * (.30 + .02 * c), h * 1.08)
-      ..cubicTo(w * (.50 + .015 * s), h * (.90 + .012 * c), w * (.76 + .015 * c), h * (.84 + .015 * s), w * 1.12, h * (.74 + .015 * c));
-
-    void ribbon(Path p, double width, List<Color> colors, double top, double bottom) {
-      final shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: colors,
-      ).createShader(Rect.fromLTRB(0, h * top, w, h * bottom));
-      canvas.drawPath(
-        p,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..strokeCap = StrokeCap.round
-          ..shader = shader
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
-      );
-    }
-
-    final rw = m * .22;
-    ribbon(arch, rw, const [Color(0xA04A1CD8), Color(0x803A14B0), Color(0x30280C90)], .58, 1.05);
-    ribbon(wave, rw * .85, const [Color(0x80451ACC), Color(0x6634129E), Color(0x26200A80)], .72, 1.05);
-
-    // Reflet clair qui glisse le long des rubans.
-    final sheen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = rw * .28
-      ..strokeCap = StrokeCap.round
-      ..blendMode = BlendMode.screen
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, rw * .12)
-      ..shader = LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: const [Color(0x00FFFFFF), Color(0x1FB8B0FF), Color(0x00FFFFFF)],
-        stops: [(v * 1.6 - .5).clamp(0.0, 1.0), (v * 1.6 - .3).clamp(0.0, 1.0), (v * 1.6 - .1).clamp(0.0, 1.0)],
-      ).createShader(rect);
-    canvas.drawPath(arch, sheen);
-    canvas.drawPath(wave, sheen);
   }
 
   @override
