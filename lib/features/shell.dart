@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import '../core/analytics.dart';
 import '../core/device.dart';
+import '../core/media/audio_player_service.dart';
 import '../core/media/screen_awake.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
@@ -146,8 +147,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (lock != null && lock.activeAt(DateTime.now().add(offset))) return _LockScreen(lock: lock);
     final tab = ref.watch(currentTabProvider);
     // Onglet choisi dans la barre : la page suit (en glissant si elle est voisine).
-    ref.listen<AppTab>(currentTabProvider, (_, next) {
+    ref.listen<AppTab>(currentTabProvider, (prev, next) {
       ScreenAwake.set('tv', next == AppTab.tv);
+      // On quitte la page Radio : la radio s'arrête.
+      if (prev == AppTab.radio && next != AppTab.radio) {
+        final a = ref.read(audioPlayerServiceProvider);
+        if (a.currentId == 'radio') a.stop();
+      }
       if (_fromSwipe || !_pager.hasClients) return;
       final cur = _pager.page?.round() ?? next.index;
       if (cur == next.index) return;
