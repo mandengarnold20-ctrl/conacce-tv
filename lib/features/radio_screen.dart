@@ -70,15 +70,8 @@ class RadioScreen extends ConsumerWidget {
             child: Column(children: [
               LightRing(
                 size: 230,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Dunamis', style: AppTheme.title(size: 40, weight: FontWeight.w900).copyWith(letterSpacing: -1)),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                    decoration: BoxDecoration(gradient: AppColors.sunGradient, borderRadius: BorderRadius.circular(6)),
-                    child: Text('FM', style: AppTheme.title(size: 18, weight: FontWeight.w900, color: AppColors.navy).copyWith(letterSpacing: 2)),
-                  ),
-                ]),
+                // Logo de la radio Dunamis dans le cercle lumineux.
+                child: Image.asset('assets/images/dunamis_logo.png', width: 190, height: 190, fit: BoxFit.contain),
               ),
               const SizedBox(height: 8),
               if (onAir) const LiveBadge(),
