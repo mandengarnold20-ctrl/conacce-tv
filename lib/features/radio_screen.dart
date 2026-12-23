@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -58,7 +60,7 @@ class RadioScreen extends ConsumerWidget {
             colors: [Color(0x00000000), Color(0x99000000), Color(0x99000000), Color(0x00000000)],
             stops: [0, .3, .65, 1],
           ).createShader(rect),
-          child: Image.asset('assets/images/radio_studio.jpg', fit: BoxFit.cover, alignment: const Alignment(.35, 0)),
+          child: const _StudioSlides(),
         ),
       ),
       GestureDetector(
@@ -158,6 +160,51 @@ class _EqualizerState extends State<_Equalizer> with SingleTickerProviderStateMi
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Photos du studio en fond, qui se succèdent doucement en fondu.
+class _StudioSlides extends StatefulWidget {
+  const _StudioSlides();
+
+  @override
+  State<_StudioSlides> createState() => _StudioSlidesState();
+}
+
+class _StudioSlidesState extends State<_StudioSlides> {
+  static const _photos = ['assets/images/radio_fond_1.jpg', 'assets/images/radio_fond_2.jpg'];
+  int _i = 0;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (mounted) setState(() => _i = (_i + 1) % _photos.length);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final p in _photos) {
+      precacheImage(AssetImage(p), context);
+    }
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 1600),
+      layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+      child: Image.asset(_photos[_i], key: ValueKey(_i), fit: BoxFit.cover, width: double.infinity, height: double.infinity),
     );
   }
 }
