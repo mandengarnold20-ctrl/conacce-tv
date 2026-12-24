@@ -2944,7 +2944,7 @@ async function showRegie() {
   const take = async () => {
     if (!R.prev) return toast('Choisissez d’abord un programme avec « Aperçu ».', true);
     airBox.style.transition = 'opacity .4s'; airBox.style.opacity = '0';
-    await airNow(R.prev, true);
+    if (R.prev.__live) { await goLive(R.prev); setPreview(null); } else await airNow(R.prev, true);
     setTimeout(() => { airBox.style.opacity = '1'; }, 450);
   };
   const bTrans = h('button', { class: 'btn primary sun-btn', onclick: take, title: 'Envoyer l’aperçu à l’antenne' }, 'TRANSITION');
@@ -3592,33 +3592,52 @@ async function showRegie() {
   window.addEventListener('resize', () => syncBandEdit());
   window.addEventListener('resize', () => syncLogoEdit());
 
-  // ── Barre du direct ──
+  // ── Barre du direct : le lien passe d'abord dans l'APERÇU, puis TRANSITION l'envoie à l'antenne ──
+  function liveFmts() { return { '16:9': 'Paysage 16:9', '9:16': 'Vertical 9:16 (téléphone)', '1:1': 'Carré 1:1' }; }
+  // Le format choisi est gardé au bout du lien : « …#format=9:16 ».
+  function splitFmt(u) { const s = String(u || ''); const m = s.match(/#format=(16:9|9:16|1:1)$/); return { url: s.replace(/#format=.*$/, '').trim(), fmt: m ? m[1] : '16:9' }; }
+  function liveEmbed(src, url, fmt, mute) {
+    const [w, hh] = fmt === '9:16' ? [405, 720] : fmt === '1:1' ? [720, 720] : [1280, 720];
+    if (src === 'youtube') return 'https://www.youtube.com/embed/' + ytId(url) + '?autoplay=1&playsinline=1&rel=0&mute=' + (mute ? 1 : 0);
+    if (src === 'facebook') return 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(url) + '&show_text=false&autoplay=true&width=' + w + '&height=' + hh + '&mute=' + (mute ? 1 : 0);
+    return null;
+  }
+  // Lecteur intégré au bon format (vertical, carré ou paysage), centré dans l'écran 16:9.
+  function embedFrame(url, fmt, title) {
+    const ar = fmt === '9:16' ? '9 / 16' : fmt === '1:1' ? '1 / 1' : '16 / 9';
+    return h('div', { style: `height:100%;max-width:100%;aspect-ratio:${ar};margin:0 auto;position:relative;background:#000` },
+      h('iframe', { src: url, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, title, style: 'position:absolute;inset:0;width:100%;height:100%;border:0' }));
+  }
   function liveBar() {
     const srcSel = h('select', { 'aria-label': 'Source du direct' },
       h('option', { value: 'obs' }, 'OBS / vMix (flux Cloudflare)'),
       h('option', { value: 'youtube' }, 'Lien d’un direct YouTube'),
       h('option', { value: 'facebook' }, 'Lien d’un direct Facebook'),
       h('option', { value: 'tiktok' }, 'Lien d’un direct TikTok'));
-    const urlIn = h('input', { type: 'url', placeholder: 'Collez le lien du direct (bouton Partager › Copier le lien)', 'aria-label': 'Lien du direct' });
-    const btn = h('button', { class: 'btn primary', onclick: toggleLive }, 'Activer le direct');
+    const urlIn = h('input', { type: 'url', placeholder: 'Collez le lien du direct (adresse complète, avec /videos/ pour Facebook)', 'aria-label': 'Lien du direct' });
+    const fmtSel = h('select', { 'aria-label': 'Format de l’image du direct', title: 'Format de l’image du direct : paysage, vertical (téléphone) ou carré' },
+      ...Object.entries(liveFmts()).map(([k, l]) => h('option', { value: k }, l)));
+    const btn = h('button', { class: 'btn primary', onclick: previewLive, title: 'Le direct passe dans l’aperçu, pas encore à l’antenne' }, 'Mettre en aperçu');
+    const stopBtn = h('button', { class: 'btn danger hidden', onclick: stopLive }, 'Arrêter le direct');
     const dot = h('span', { class: 'rg-dot' });
     const info = h('span', {}, '');
     srcSel.onchange = () => { R.liveUI.touched = true; drawLive(); };
     urlIn.oninput = () => { R.liveUI.touched = true; };
-    R.liveUI = { srcSel, urlIn, btn, dot, info, touched: false };
+    fmtSel.onchange = () => { R.liveUI.touched = true; };
+    R.liveUI = { srcSel, urlIn, fmtSel, btn, stopBtn, dot, info, touched: false };
     return h('section', { class: 'rg-live', id: 'directs', 'aria-label': 'Direct' }, h('b', {}, 'DIRECT'),
-      can.live ? [srcSel, urlIn, btn] : null, h('div', { class: 'rg-small' }, dot, info));
+      can.live ? [srcSel, urlIn, fmtSel, btn, stopBtn] : null, h('div', { class: 'rg-small' }, dot, info));
   }
   function drawLive() {
     const U = R.liveUI; if (!U) return;
     const d = R.liveRow || {};
-    if (!U.touched) { U.srcSel.value = d.source || 'obs'; U.urlIn.value = d.live_url || ''; }
-    U.urlIn.classList.toggle('hidden', U.srcSel.value === 'obs');
+    if (!U.touched) { const sf = splitFmt(d.live_url); U.srcSel.value = d.source || 'obs'; U.urlIn.value = sf.url; U.fmtSel.value = sf.fmt; }
+    const obs = U.srcSel.value === 'obs';
+    U.urlIn.classList.toggle('hidden', obs); U.fmtSel.classList.toggle('hidden', obs);
     const on = !!d.is_live, src = d.source || 'obs';
-    U.btn.textContent = on ? 'Arrêter le direct' : 'Activer le direct';
-    U.btn.className = 'btn ' + (on ? 'danger' : 'primary');
+    U.stopBtn.classList.toggle('hidden', !on);
     let msg, cls;
-    if (!on) { msg = 'Direct éteint : la programmation est à l’antenne.'; cls = ''; }
+    if (!on) { msg = 'Direct éteint : la programmation est à l’antenne. Collez le lien, « Mettre en aperçu », puis TRANSITION pour l’envoyer à l’antenne.'; cls = ''; }
     else if (src === 'obs') {
       msg = R.live ? 'OBS / vMix envoie l’image : le direct est à l’antenne pour tous.' : 'Direct activé : en attente de l’image d’OBS / vMix. La programmation continue tant que rien n’arrive.';
       cls = R.live ? 'on' : 'wait';
@@ -3628,19 +3647,28 @@ async function showRegie() {
     }
     U.info.textContent = msg; U.dot.className = 'rg-dot ' + cls;
   }
-  async function toggleLive() {
-    const d = R.liveRow; if (!d || !d.id) return toast('Réglage du direct introuvable.', true);
-    const U = R.liveUI, src = U.srcSel.value, url = U.urlIn.value.trim();
-    const turnOn = !d.is_live;
-    if (turnOn && src !== 'obs') {
-      const ok = src === 'youtube' ? !!ytId(url) : src === 'facebook' ? /(facebook\.com|fb\.watch)\//i.test(url) : /tiktok\.com\//i.test(url);
+  function previewLive() {
+    const U = R.liveUI, src = U.srcSel.value, url = U.urlIn.value.trim(), fmt = U.fmtSel.value || '16:9';
+    if (src !== 'obs') {
       if (src === 'facebook' && /facebook\.com\/share\//i.test(url)) return toast('Ce lien Facebook est un lien court (« share ») : Facebook refuse de l’afficher hors de Facebook. Ouvrez-le dans le navigateur et collez l’adresse complète, celle qui contient /videos/.', true);
+      const ok = src === 'youtube' ? !!ytId(url) : src === 'facebook' ? /(facebook\.com|fb\.watch)\//i.test(url) : /tiktok\.com\//i.test(url);
       if (!ok) return toast(src === 'youtube' ? 'Collez le lien de la vidéo du direct YouTube (youtube.com/live/… ou youtu.be/…).' : 'Collez le lien du direct ' + LIVE_SRC[src] + '.', true);
-    }
-    const { error } = await sb.rpc('live_control', turnOn ? { p_on: true, p_source: src, p_url: src === 'obs' ? null : url } : { p_on: false });
+    } else if (!(R.liveRow && R.liveRow.hls_url)) return toast('Flux OBS / vMix introuvable.', true);
+    setPreview({ __live: true, id: 'live', source: src, url, fmt, title: 'Direct ' + LIVE_SRC[src], duration: 0 });
+    toast('Direct en aperçu : vérifiez l’image, puis TRANSITION pour l’envoyer à l’antenne.');
+  }
+  async function goLive(p) {
+    const { error } = await sb.rpc('live_control', { p_on: true, p_source: p.source, p_url: p.source === 'obs' ? null : p.url + (p.fmt && p.fmt !== '16:9' ? '#format=' + p.fmt : '') });
     if (error) return toast(friendly(error), true);
-    U.touched = false;
-    toast(turnOn ? (src === 'obs' ? 'Direct activé : il passe à l’antenne dès qu’OBS / vMix envoie l’image.' : 'Direct ' + LIVE_SRC[src] + ' à l’antenne.') : 'Direct arrêté : la programmation reprend.');
+    R.liveUI.touched = false;
+    toast(p.source === 'obs' ? 'Direct activé : il passe à l’antenne dès qu’OBS / vMix envoie l’image.' : 'Direct ' + LIVE_SRC[p.source] + ' à l’antenne.');
+    await loadLive(); tick(true);
+  }
+  async function stopLive() {
+    const { error } = await sb.rpc('live_control', { p_on: false });
+    if (error) return toast(friendly(error), true);
+    R.liveUI.touched = false;
+    toast('Direct arrêté : la programmation reprend.');
     await loadLive(); tick(true);
   }
 
@@ -5072,6 +5100,15 @@ async function showRegie() {
     prevNow.classList.toggle('hidden', !p); prevClose.classList.toggle('hidden', !p); prevState.classList.toggle('hidden', !p);
     document.querySelectorAll('.rg-row').forEach(r => r.classList.toggle('sel', !!p && r.dataset.id === p.id));
     if (!p) { prevTitle.textContent = 'Rien en aperçu'; prevBox.append(h('div', { class: 'msg' }, h('div', {}, h('b', {}, 'APERÇU'), 'Touchez « Aperçu » sur un programme pour le visionner ici.'))); return; }
+    if (p.__live) {
+      // Direct en aperçu : rien ne change pour les spectateurs tant qu'on n'a pas fait TRANSITION.
+      prevTitle.textContent = p.title + ' · en aperçu (pas encore à l’antenne) · TRANSITION pour l’envoyer';
+      const host = h('div', { class: 'host' }); prevBox.append(host);
+      if (p.source === 'obs') { const v = h('video', { controls: true, autoplay: true, playsinline: true }); v.muted = true; host.append(v); prevBox.__destroy = attachHls(v, R.liveRow.hls_url); }
+      else if (p.source === 'tiktok') host.append(h('div', { class: 'msg' }, h('div', {}, h('b', {}, 'DIRECT TIKTOK'), 'TikTok n’autorise pas l’aperçu intégré : vérifiez sur TikTok, puis TRANSITION.')));
+      else host.append(embedFrame(liveEmbed(p.source, p.url, p.fmt, true), p.fmt, p.title));
+      return;
+    }
     prevTitle.textContent = p.title + ' · ' + fmtHms(p.duration);
     if (window.innerWidth < 1100) prevBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const host = h('div', { class: 'host' }); prevBox.append(host);
@@ -5105,9 +5142,9 @@ async function showRegie() {
   // ── Écran antenne : suit exactement la grille, comme chez les spectateurs ──
   function airTarget(t) {
     if (R.live) {
-      const src = R.live.source || 'obs', url = (R.live.live_url || '').trim();
-      if (src === 'youtube') return { kind: 'embed', key: 'live:' + url + R.mute, url: 'https://www.youtube.com/embed/' + ytId(url) + '?autoplay=1&playsinline=1&rel=0&mute=' + (R.mute ? 1 : 0), live: true, title: 'Direct YouTube en cours' };
-      if (src === 'facebook') return { kind: 'embed', key: 'live:' + url + R.mute, url: 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(url) + '&show_text=false&autoplay=true&mute=' + (R.mute ? 1 : 0), live: true, title: 'Direct Facebook en cours' };
+      const src = R.live.source || 'obs', { url, fmt } = splitFmt(R.live.live_url);
+      if (src === 'youtube') return { kind: 'embed', key: 'live:' + url + fmt + R.mute, url: liveEmbed('youtube', url, fmt, R.mute), fmt, live: true, title: 'Direct YouTube en cours' };
+      if (src === 'facebook') return { kind: 'embed', key: 'live:' + url + fmt + R.mute, url: liveEmbed('facebook', url, fmt, R.mute), fmt, live: true, title: 'Direct Facebook en cours' };
       if (src === 'tiktok') return { kind: 'none', key: 'live:tiktok', live: true, title: 'Direct TikTok en cours', msg: ['DIRECT TIKTOK', 'TikTok n’autorise pas l’intégration d’un direct : les spectateurs ont un bouton pour l’ouvrir dans TikTok.'] };
       return { kind: 'hls', key: 'live:' + R.live.hls_url, url: R.live.hls_url, live: true, title: 'Direct OBS / vMix en cours' };
     }
@@ -5131,7 +5168,7 @@ async function showRegie() {
     const host = airBox.firstChild; host.textContent = '';
     if (T.kind === 'none') { host.append(h('div', { class: 'msg' }, h('div', {}, h('b', {}, T.msg[0]), T.msg[1]))); return; }
     const pos = () => T.sl ? (now() - T.sl.start) / 1000 : 0;
-    if (T.kind === 'embed') { host.append(h('iframe', { src: T.url, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, title: T.title })); return; }
+    if (T.kind === 'embed') { host.append(embedFrame(T.url, T.fmt || '16:9', T.title)); return; }
     if (T.kind === 'yt') {
       const div = h('div'); host.append(div);
       loadYt().then(() => {

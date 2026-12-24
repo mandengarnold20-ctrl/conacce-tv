@@ -27,14 +27,22 @@ class LiveStream {
   bool get isLink => source != 'obs';
 
   /// Lecteur intégré pour un direct YouTube ou Facebook (TikTok n'autorise pas l'intégration d'un direct).
+  /// Format de l'image du direct choisi dans la régie (« #format=9:16 » au bout du lien).
+  String get liveFormat => RegExp(r'#format=(16:9|9:16|1:1)$').firstMatch(liveUrl ?? '')?.group(1) ?? '16:9';
+  double get liveAspect => liveFormat == '9:16' ? 9 / 16 : liveFormat == '1:1' ? 1.0 : 16 / 9;
+  String get liveLink => (liveUrl ?? '').replaceFirst(RegExp(r'#format=.*$'), '').trim();
+
   String? get liveEmbedUrl {
-    final url = liveUrl?.trim() ?? '';
+    final url = liveLink;
     if (url.isEmpty) return null;
     if (source == 'youtube') {
       final id = parseYoutubeId(url);
       return id == null ? null : 'https://www.youtube.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1';
     }
-    if (source == 'facebook') return 'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(url)}&show_text=false&autoplay=true&mute=0';
+    if (source == 'facebook') {
+      final w = liveFormat == '9:16' ? 405 : liveFormat == '1:1' ? 720 : 1280;
+      return 'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(url)}&show_text=false&autoplay=true&mute=0&width=$w&height=720';
+    }
     return null;
   }
 

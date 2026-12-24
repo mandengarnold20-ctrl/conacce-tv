@@ -6,7 +6,10 @@ import '../widgets/brand.dart';
 
 /// Applications Android / iOS : la vidéo s'ouvre dans YouTube ou Facebook.
 class EmbedVideo extends StatelessWidget {
-  const EmbedVideo({super.key, required this.embedUrl, required this.sourceUrl, this.coverUrl, this.live = false});
+  const EmbedVideo({super.key, required this.embedUrl, required this.sourceUrl, this.coverUrl, this.live = false, this.aspect = 16 / 9});
+
+  /// Format de l'image (vertical 9:16, carré 1:1, paysage 16:9) : centrée dans l'écran 16:9.
+  final double aspect;
 
   /// Direct : la pastille « EN DIRECT » et le nombre de vues de Facebook sont cachés sous celle de Conacce TV.
   final bool live;
