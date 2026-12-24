@@ -3634,6 +3634,7 @@ async function showRegie() {
     const turnOn = !d.is_live;
     if (turnOn && src !== 'obs') {
       const ok = src === 'youtube' ? !!ytId(url) : src === 'facebook' ? /(facebook\.com|fb\.watch)\//i.test(url) : /tiktok\.com\//i.test(url);
+      if (src === 'facebook' && /facebook\.com\/share\//i.test(url)) return toast('Ce lien Facebook est un lien court (« share ») : Facebook refuse de l’afficher hors de Facebook. Ouvrez-le dans le navigateur et collez l’adresse complète, celle qui contient /videos/.', true);
       if (!ok) return toast(src === 'youtube' ? 'Collez le lien de la vidéo du direct YouTube (youtube.com/live/… ou youtu.be/…).' : 'Collez le lien du direct ' + LIVE_SRC[src] + '.', true);
     }
     const { error } = await sb.rpc('live_control', turnOn ? { p_on: true, p_source: src, p_url: src === 'obs' ? null : url } : { p_on: false });

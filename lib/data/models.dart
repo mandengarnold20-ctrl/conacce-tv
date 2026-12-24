@@ -34,7 +34,7 @@ class LiveStream {
       final id = parseYoutubeId(url);
       return id == null ? null : 'https://www.youtube.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1';
     }
-    if (source == 'facebook') return 'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(url)}&show_text=false&autoplay=true';
+    if (source == 'facebook') return 'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(url)}&show_text=false&autoplay=true&mute=0';
     return null;
   }
 

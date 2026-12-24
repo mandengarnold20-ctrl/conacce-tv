@@ -346,7 +346,7 @@ class _LiveScreenState extends ConsumerState<LiveScreen> {
         } else if (onAir && l.isLink) {
           final embed = l.liveEmbedUrl;
           player = embed != null
-              ? EmbedVideo(key: ValueKey(embed), embedUrl: embed, sourceUrl: l.liveUrl!)
+              ? EmbedVideo(key: ValueKey(embed), embedUrl: embed, sourceUrl: l.liveUrl!, live: true)
               : _ExternalLive(url: l.liveUrl!, source: l.source);
         } else if (onAir) {
           player = HlsVideoPlayer(key: _playerKey, url: l.hlsUrl!, isLive: true, onStarted: Analytics.liveView, expanded: immersive, onExpand: landscape ? null : () => _toggleBig(immersive));
