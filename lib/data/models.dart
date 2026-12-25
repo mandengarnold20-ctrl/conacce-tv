@@ -39,9 +39,11 @@ class LiveStream {
       final id = parseYoutubeId(url);
       return id == null ? null : 'https://www.youtube.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1';
     }
+    // Facebook : démarre seul sans le son (l'iPhone bloque une vidéo d'un autre site qui démarre avec le son) ;
+    // le spectateur touche le haut-parleur pour l'activer.
     if (source == 'facebook') {
       final w = liveFormat == '9:16' ? 405 : liveFormat == '1:1' ? 720 : 1280;
-      return 'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(url)}&show_text=false&autoplay=true&mute=0&width=$w&height=720';
+      return 'https://www.facebook.com/plugins/video.php?href=${Uri.encodeComponent(url)}&show_text=false&autoplay=true&width=$w&height=720';
     }
     return null;
   }
