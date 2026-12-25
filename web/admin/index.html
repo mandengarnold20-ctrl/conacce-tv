@@ -2773,6 +2773,28 @@ async function tusUpload(url, file, onProg, job) {
 async function manifestReady(url) {
   try { const r = await fetch(url, { cache: 'no-store' }); return r.ok; } catch (e) { return false; }
 }
+// La régie se met à jour toute seule : quand une nouvelle version est publiée, elle se recharge
+// (sauf pendant un envoi de vidéo ou une fenêtre ouverte). Une page restée ouverte n'utilise donc jamais une ancienne version.
+(function autoUpdate() {
+  const longest = list => list.sort((x, y) => y.length - x.length)[0] || '';
+  const mine = longest([...document.scripts].filter(s => !s.src).map(s => s.textContent));
+  let warned = false;
+  const check = async () => {
+    try {
+      const t = await (await fetch(location.pathname + '?maj=' + Date.now(), { cache: 'no-store' })).text();
+      const theirs = longest([...t.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]));
+      if (!theirs || theirs.length < 1000 || theirs.trim() === mine.trim()) return;
+      // Une seule tentative par version : jamais de rechargements en boucle.
+      const key = theirs.length + ':' + theirs.slice(-400);
+      if (sessionStorage.getItem('rg_maj') === key) return;
+      if (uploading || document.querySelector('.modal')) { if (!warned) { warned = true; toast('Nouvelle version de la régie : elle se rechargera à la fin de l’envoi.'); } return; }
+      sessionStorage.setItem('rg_maj', key);
+      toast('Nouvelle version de la régie : mise à jour…');
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) {}
+  };
+  setTimeout(check, 20000); setInterval(check, 120000);
+})();
 // Héberger chez nous le fichier HD d'une vidéo mise par lien (YouTube, Facebook) : il part sur Cloudflare Stream.
 // On attend que Cloudflare ait préparé la vidéo avant de l'utiliser : rien ne coupe dans l'appli ni à l'antenne.
 async function hostFile(f, durationHint, say) {
@@ -3603,10 +3625,13 @@ async function showRegie() {
     return null;
   }
   // Lecteur intégré au bon format (vertical, carré ou paysage), centré dans l'écran 16:9.
-  function embedFrame(url, fmt, title) {
+  function embedFrame(url, fmt, title, live) {
     const ar = fmt === '9:16' ? '9 / 16' : fmt === '1:1' ? '1 / 1' : '16 / 9';
+    // Direct : la pastille Conacce recouvre « EN DIRECT » et les vues de Facebook, comme chez les spectateurs.
+    const tag = live ? h('div', { style: 'position:absolute;left:0;top:0;width:30%;min-width:150px;height:8.5%;min-height:44px;background:#040A24;border-bottom-right-radius:14px;display:flex;align-items:center;padding-left:10px;z-index:2' },
+      h('span', { style: 'background:#E11D2E;color:#fff;font-weight:800;font-size:12px;letter-spacing:.05em;padding:3px 8px;border-radius:6px' }, '● EN DIRECT')) : null;
     return h('div', { style: `height:100%;max-width:100%;aspect-ratio:${ar};margin:0 auto;position:relative;background:#000` },
-      h('iframe', { src: url, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, title, style: 'position:absolute;inset:0;width:100%;height:100%;border:0' }));
+      h('iframe', { src: url, allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, title, style: 'position:absolute;inset:0;width:100%;height:100%;border:0' }), tag);
   }
   function liveBar() {
     const srcSel = h('select', { 'aria-label': 'Source du direct' },
@@ -5106,7 +5131,7 @@ async function showRegie() {
       const host = h('div', { class: 'host' }); prevBox.append(host);
       if (p.source === 'obs') { const v = h('video', { controls: true, autoplay: true, playsinline: true }); v.muted = true; host.append(v); prevBox.__destroy = attachHls(v, R.liveRow.hls_url); }
       else if (p.source === 'tiktok') host.append(h('div', { class: 'msg' }, h('div', {}, h('b', {}, 'DIRECT TIKTOK'), 'TikTok n’autorise pas l’aperçu intégré : vérifiez sur TikTok, puis TRANSITION.')));
-      else host.append(embedFrame(liveEmbed(p.source, p.url, p.fmt, true), p.fmt, p.title));
+      else host.append(embedFrame(liveEmbed(p.source, p.url, p.fmt, true), p.fmt, p.title, true));
       return;
     }
     prevTitle.textContent = p.title + ' · ' + fmtHms(p.duration);
@@ -5168,7 +5193,7 @@ async function showRegie() {
     const host = airBox.firstChild; host.textContent = '';
     if (T.kind === 'none') { host.append(h('div', { class: 'msg' }, h('div', {}, h('b', {}, T.msg[0]), T.msg[1]))); return; }
     const pos = () => T.sl ? (now() - T.sl.start) / 1000 : 0;
-    if (T.kind === 'embed') { host.append(embedFrame(T.url, T.fmt || '16:9', T.title)); return; }
+    if (T.kind === 'embed') { host.append(embedFrame(T.url, T.fmt || '16:9', T.title, T.live)); return; }
     if (T.kind === 'yt') {
       const div = h('div'); host.append(div);
       loadYt().then(() => {
